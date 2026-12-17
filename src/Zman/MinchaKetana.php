@@ -80,7 +80,7 @@ trait MinchaKetana
 			return null;
 		}
 
-		return $this->getTimeOffset($this->getTzaisGeonim3Point8Degrees(), -$shaahZmanis * 2.5);
+		return $this->nullIfAfterSunset($this->getTimeOffset($this->getTzaisGeonim3Point8Degrees(), -$shaahZmanis * 2.5));
 	}
 
 	public function getMinchaKetanaGRAFixedLocalChatzosToSunset(): Carbon|null

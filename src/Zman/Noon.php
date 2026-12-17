@@ -39,7 +39,7 @@ trait Noon
 {
 	public function getSunTransit(): Carbon|null
 	{
-		$noon = $this->astronomicalCalculator->getUTCNoon($this->getAdjustedDate(), $this->geoLocation);
+		$noon = $this->astronomicalCalculator->getCachedUTCNoon($this->getAdjustedDate(), $this->geoLocation);
 
 		return $this->toAdjustedCarbon($noon, Zman::NOON);
 	}
@@ -74,6 +74,17 @@ trait Noon
 
 	public function getFixedLocalChatzosHayom(): Carbon|null
 	{
-		return $this->getLocalMeanTime(12);
+		$fixedLocalChatzos = $this->getLocalMeanTime(12);
+		if (is_null($fixedLocalChatzos)) {
+			return null;
+		}
+
+		$sunrise = $this->getElevationAdjustedSunrise();
+		$sunset = $this->getElevationAdjustedSunset();
+		if ((!is_null($sunrise) && $fixedLocalChatzos->lt($sunrise)) || (!is_null($sunset) && $fixedLocalChatzos->gt($sunset))) {
+			return null;
+		}
+
+		return $fixedLocalChatzos;
 	}
 }

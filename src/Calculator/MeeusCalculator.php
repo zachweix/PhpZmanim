@@ -42,6 +42,8 @@ class MeeusCalculator extends AstronomicalCalculator
 	const NOON = 2;
 	const MIDNIGHT = 3;
 
+	private ?array $lastNoonSolution = null;
+
 	/*
 	|--------------------------------------------------------------------------
 	| CONSTRUCTOR
@@ -68,6 +70,7 @@ class MeeusCalculator extends AstronomicalCalculator
 	public function setApplyDeltaT(bool $applyDeltaT): self
 	{
 		$this->applyDeltaT = $applyDeltaT;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -77,6 +80,17 @@ class MeeusCalculator extends AstronomicalCalculator
 	| FUNCTIONS
 	|--------------------------------------------------------------------------
 	*/
+
+	protected function isResultCacheable(): bool
+	{
+		return true;
+	}
+
+	protected function clearResultCache(): void
+	{
+		parent::clearResultCache();
+		$this->lastNoonSolution = null;
+	}
 
 	public function getUTCSunrise(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
 	{
@@ -183,9 +197,9 @@ class MeeusCalculator extends AstronomicalCalculator
 		}
 	}
 
-	private static function getSunDeclination(float $julianCenturies): float
+	private static function getSunDeclination(float $julianCenturies, ?array $sun = null): float
 	{
-		$sun = self::getSunApparentEclipticCoordinates($julianCenturies);
+		$sun ??= self::getSunApparentEclipticCoordinates($julianCenturies);
 		$lambda = $sun[0];
 		$beta = $sun[1];
 		$epsilon = self::getTrueObliquity($julianCenturies);
@@ -193,9 +207,9 @@ class MeeusCalculator extends AstronomicalCalculator
 		return rad2deg(asin($sinDec));
 	}
 
-	private static function getSunRightAscension(float $julianCenturies): float
+	private static function getSunRightAscension(float $julianCenturies, ?array $sun = null): float
 	{
-		$sun = self::getSunApparentEclipticCoordinates($julianCenturies);
+		$sun ??= self::getSunApparentEclipticCoordinates($julianCenturies);
 		$lambda = $sun[0];
 		$beta = $sun[1];
 		$epsilon = self::getTrueObliquity($julianCenturies);
@@ -250,13 +264,13 @@ class MeeusCalculator extends AstronomicalCalculator
 		return [$deltaPsi, $deltaEpsilon];
 	}
 
-	private static function getEquationOfTime(float $julianCenturies): float
+	private static function getEquationOfTime(float $julianCenturies, ?array $sun = null): float
 	{
 		$tau = $julianCenturies / 10.0;
 		$l0 = 280.4664567 + $tau * (360007.6982779 + $tau * (0.03032028
 				+ $tau * (1.0 / 49931.0 - $tau * (1.0 / 15300.0 + $tau / 2000000.0))));
 		$l0 = fmod(fmod($l0, 360) + 360, 360);
-		$alpha = self::getSunRightAscension($julianCenturies);
+		$alpha = self::getSunRightAscension($julianCenturies, $sun);
 		$nut = self::getNutation($julianCenturies);
 		$epsilon = self::getTrueObliquity($julianCenturies);
 		$e = $l0 - 0.0057183 - $alpha + ($nut[0] / 3600.0) * cos(deg2rad($epsilon));
@@ -301,7 +315,10 @@ class MeeusCalculator extends AstronomicalCalculator
 
 	private function getUTCSunRiseSet(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation, $solarEvent): float
 	{
-		$elevation = $adjustForElevation ? $geo->getElevation() : 0;
+		$elevation = 0;
+		if ($adjustForElevation) {
+			$elevation = $solarEvent == self::SUNRISE ? $geo->getSunriseElevation() : $geo->getSunsetElevation();
+		}
 		$adjustedZenith = $this->adjustZenith($zenith, $elevation, $date);
 		$riseSet = $this->getSunRiseSetUTC($date, $geo->getLatitude(), -$geo->getLongitude(), $adjustedZenith, $solarEvent);
 
@@ -334,22 +351,51 @@ class MeeusCalculator extends AstronomicalCalculator
 		return $solNoonUTC;
 	}
 
+	private function getNoonSolution(float $julianDay, float $longitude): array
+	{
+		$cached = $this->lastNoonSolution;
+		if (!is_null($cached) && $cached['julianDay'] == $julianDay && $cached['longitude'] == $longitude
+			&& $cached['applyDeltaT'] === $this->applyDeltaT) {
+			return $cached;
+		}
+
+		$noonmin = $this->getSolarNoonMidnightUTC($julianDay, $longitude, self::NOON);
+		$tnoon = $this->getJulianCenturiesFromJulianDay($julianDay + $noonmin / 1440.0);
+		$sun = self::getSunApparentEclipticCoordinates($tnoon);
+
+		return $this->lastNoonSolution = [
+			'julianDay' => $julianDay,
+			'longitude' => $longitude,
+			'applyDeltaT' => $this->applyDeltaT,
+			'equationOfTime' => self::getEquationOfTime($tnoon, $sun),
+			'solarDeclination' => self::getSunDeclination($tnoon, $sun),
+		];
+	}
+
 	private function getSunRiseSetUTC(Carbon $date, float $latitude, float $longitude, float $zenith, $solarEvent): float
 	{
 		$julianDay = self::getJulianDay($date);
 
-		$noonmin = $this->getSolarNoonMidnightUTC($julianDay, $longitude, self::NOON);
-		$tnoon = $this->getJulianCenturiesFromJulianDay($julianDay + $noonmin / 1440.0);
-		$equationOfTime = self::getEquationOfTime($tnoon);
-		$solarDeclination = self::getSunDeclination($tnoon);
+		$noon = $this->getNoonSolution($julianDay, $longitude);
+		$equationOfTime = $noon['equationOfTime'];
+		$solarDeclination = $noon['solarDeclination'];
 		$hourAngle = self::getSunHourAngle($latitude, $solarDeclination, $zenith, $solarEvent);
+		if (is_nan($hourAngle)) {
+			$noonmin = $this->getSolarNoonMidnightUTC($julianDay, $longitude, self::NOON);
+			$midnight = $noonmin + ($solarEvent == self::SUNRISE ? -720 : 720);
+			$tmidnight = $this->getJulianCenturiesFromJulianDay($julianDay + $midnight / 1440.0);
+			$equationOfTime = self::getEquationOfTime($tmidnight);
+			$solarDeclination = self::getSunDeclination($tmidnight);
+			$hourAngle = self::getSunHourAngle($latitude, $solarDeclination, $zenith, $solarEvent);
+		}
 		$delta = $longitude - rad2deg($hourAngle);
 		$timeUTC = 720 + (4 * $delta) - $equationOfTime;
 
 		for ($i = 0; $i < 2; $i++) {
 			$newt = $this->getJulianCenturiesFromJulianDay($julianDay + $timeUTC / 1440.0);
-			$equationOfTime = self::getEquationOfTime($newt);
-			$solarDeclination = self::getSunDeclination($newt);
+			$sun = self::getSunApparentEclipticCoordinates($newt);
+			$equationOfTime = self::getEquationOfTime($newt, $sun);
+			$solarDeclination = self::getSunDeclination($newt, $sun);
 			$hourAngle = self::getSunHourAngle($latitude, $solarDeclination, $zenith, $solarEvent);
 			if (is_nan($hourAngle)) {
 				return NAN;

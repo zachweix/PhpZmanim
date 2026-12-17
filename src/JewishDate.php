@@ -286,7 +286,7 @@ class JewishDate
 		$this->gregorianAbsDate = $absDate;
 		$this->absDateToGregorian();
 		$this->absDateToJewish();
-		$this->dayOfWeek = abs($absDate % 7) + 1;
+		$this->dayOfWeek = (($absDate % 7) + 7) % 7 + 1;
 
 		return $this;
 	}

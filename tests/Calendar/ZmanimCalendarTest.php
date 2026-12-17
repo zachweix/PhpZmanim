@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PhpZmanim\Zman;
+use PhpZmanim\GeoLocation;
 
 /**
  * Behavioral coverage for ZmanimCalendar, mirroring KosherJava's ZmanimCalendarTest. Every zero-argument
@@ -218,5 +219,89 @@ class ZmanimCalendarTest extends TestCase
 		// Shabbos behaves the same in Israel and the Diaspora
 		$this->assertTrue($erevShabbos->isAssurBemelacha($afterSunset, $tzais, true));
 		$this->assertTrue($erevShabbos->isAssurBemelacha($afterSunset, $tzais, false));
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| ISASSURBEMELACHA WHEN A DAY BOUNDARY CAN'T BE DETERMINED
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth for Tromso in the polar night, at noon local time, with
+	| getTzaisGeonim8Point5Degrees() as tzais.
+	*/
+
+	private function tromso(int $year, int $month, int $day): Zman
+	{
+		return Zman::create($year, $month, $day, 69.6492, 18.9553, 0, 'Europe/Oslo');
+	}
+
+	#[Test]
+	public function isAssurBemelachaThrowsWhenErevShabbosHasNoSunset(): void
+	{
+		$zman = $this->tromso(2026, 12, 18);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage("Sunset can't be determined for 2026-12-18 at this location; whether melacha is prohibited can't be determined");
+		$zman->isAssurBemelacha(Carbon::create(2026, 12, 18, 12, 0, 0, 'Europe/Oslo'), $zman->getTzaisGeonim8Point5Degrees(), false);
+	}
+
+	#[Test]
+	public function isAssurBemelachaThrowsWhenShabbosHasNoTzais(): void
+	{
+		$zman = $this->tromso(2026, 12, 19);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage("Tzais can't be determined for 2026-12-19 at this location; whether melacha is prohibited can't be determined");
+		$zman->isAssurBemelacha(Carbon::create(2026, 12, 19, 12, 0, 0, 'Europe/Oslo'), null, false);
+	}
+
+	#[Test]
+	public function isAssurBemelachaOnShabbosNeedsOnlyTzais(): void
+	{
+		$zman = $this->tromso(2026, 12, 19);
+
+		$this->assertTrue($zman->isAssurBemelacha(Carbon::create(2026, 12, 19, 12, 0, 0, 'Europe/Oslo'), $zman->getTzaisGeonim8Point5Degrees(), false));
+	}
+
+	#[Test]
+	public function isAssurBemelachaOnAWeekdayAcceptsANullTzais(): void
+	{
+		$zman = $this->tromso(2026, 1, 16);
+
+		$this->assertFalse($zman->isAssurBemelacha(Carbon::create(2026, 1, 16, 12, 0, 0, 'Europe/Oslo'), null, false));
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| HORIZON ELEVATION
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth for Jerusalem (800 m) on 2026-03-20, flat and with the sunrise
+	| horizon at 300 m and the sunset horizon at 900 m. getSunrise() and getSunset() always use
+	| elevation; zmanim built on elevation-adjusted sunrise or sunset follow setUseElevation().
+	*/
+
+	public static function horizonProvider(): array
+	{
+		return [
+			'flat, elevation off' => [0, 0, false, '2026-03-20T03:38:55.911Z', '2026-03-20T15:54:46.796Z', '2026-03-20T02:31:12.002Z', '2026-03-20T17:02:30.344Z'],
+			'flat, elevation on' => [0, 0, true, '2026-03-20T03:38:55.911Z', '2026-03-20T15:54:46.796Z', '2026-03-20T02:26:55.911Z', '2026-03-20T17:06:46.796Z'],
+			'hills, elevation off' => [300, 900, false, '2026-03-20T03:39:49.543Z', '2026-03-20T15:50:30.344Z', '2026-03-20T02:31:12.002Z', '2026-03-20T17:02:30.344Z'],
+			'hills, elevation on' => [300, 900, true, '2026-03-20T03:39:49.543Z', '2026-03-20T15:50:30.344Z', '2026-03-20T02:27:49.543Z', '2026-03-20T17:02:30.344Z'],
+		];
+	}
+
+	#[Test]
+	#[DataProvider('horizonProvider')]
+	public function horizonElevation(float $sunriseHorizon, float $sunsetHorizon, bool $useElevation, string $sunrise, string $sunset, string $alos72, string $tzais72): void
+	{
+		$geoLocation = GeoLocation::create(31.7683, 35.2137, 800, 'Asia/Jerusalem')
+			->setHorizonElevationAtSunrise($sunriseHorizon)
+			->setHorizonElevationAtSunset($sunsetHorizon);
+		$zman = (new Zman(2026, 3, 20, $geoLocation))->setUseElevation($useElevation);
+
+		$this->assertInstant($sunrise, $zman->getSunrise());
+		$this->assertInstant($sunset, $zman->getSunset());
+		$this->assertInstant($alos72, $zman->getAlos72Minutes());
+		$this->assertInstant($tzais72, $zman->getTzais72Minutes());
+		$this->assertInstant('2026-03-20T03:43:12.002Z', $zman->getSeaLevelSunrise());
 	}
 }

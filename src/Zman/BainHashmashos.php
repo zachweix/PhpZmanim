@@ -69,17 +69,17 @@ trait BainHashmashos
 
 	public function getBainHashmashosYereim18Minutes(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getElevationAdjustedSunset(), -18 * Zman::MINUTE_MILLIS);
+		return $this->getPlagHaminchaGRAIfBeforePlagHaminchaGRA($this->getTimeOffset($this->getElevationAdjustedSunset(), -18 * Zman::MINUTE_MILLIS));
 	}
 
 	public function getBainHashmashosYereim16Point875Minutes(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getElevationAdjustedSunset(), -16.875 * Zman::MINUTE_MILLIS);
+		return $this->getPlagHaminchaGRAIfBeforePlagHaminchaGRA($this->getTimeOffset($this->getElevationAdjustedSunset(), -16.875 * Zman::MINUTE_MILLIS));
 	}
 
 	public function getBainHashmashosYereim13Point5Minutes(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getElevationAdjustedSunset(), -13.5 * Zman::MINUTE_MILLIS);
+		return $this->getPlagHaminchaGRAIfBeforePlagHaminchaGRA($this->getTimeOffset($this->getElevationAdjustedSunset(), -13.5 * Zman::MINUTE_MILLIS));
 	}
 
 	public function getBainHashmashosYereim3Point05Degrees(): Carbon|null

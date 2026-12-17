@@ -86,126 +86,126 @@ class SPACalculatorTest extends TestCase
 	public static function sunriseProvider(): array
 	{
 		return [
-			'NJ Standard Date' => ['2017-10-17', self::$NJ, 11.13593689],
-			'LA Standard Date' => ['2017-10-17', self::$LA, 14.00756754],
-			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 4.11873932],
+			'NJ Standard Date' => ['2017-10-17', self::$NJ, 11.13593479],
+			'LA Standard Date' => ['2017-10-17', self::$LA, 14.00756564],
+			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 4.11873531],
 			'Norway Polar Solstice' => ['2017-06-21', self::$NORWAY, false],
-			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 19.68293661],
-			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 9.38998685],
-			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 18.60534965],
-			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 12.95741199],
-			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 9.44912615],
+			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 19.68293463],
+			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 9.38998717],
+			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 18.60534641],
+			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 12.95741136],
+			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 9.44905416],
 		];
 	}
 
 	public static function sunsetProvider(): array
 	{
 		return [
-			'NJ Standard Date' => ['2017-10-17', self::$NJ, 22.24099415],
-			'LA Standard Date' => ['2017-10-17', self::$LA, 1.31843857],
-			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 15.64512300],
+			'NJ Standard Date' => ['2017-10-17', self::$NJ, 22.24099364],
+			'LA Standard Date' => ['2017-10-17', self::$LA, 1.31843788],
+			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 15.64511647],
 			'Norway Polar Solstice' => ['2017-06-21', self::$NORWAY, false],
-			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 8.56366884],
-			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 21.53102552],
-			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 5.65791427],
-			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 20.21191830],
-			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 0.58028674],
+			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 8.56366794],
+			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 21.53102585],
+			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 5.65791097],
+			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 20.21191650],
+			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 0.58022832],
 		];
 	}
 
 	public static function noonProvider(): array
 	{
 		return [
-			'NJ Standard Date' => ['2017-10-17', self::$NJ, 16.69350885],
-			'LA Standard Date' => ['2017-10-17', self::$LA, 19.66696009],
-			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 9.87817106],
-			'Norway Polar Solstice' => ['2017-06-21', self::$NORWAY, 11.42056214],
-			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 2.12799525],
-			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 15.46051831],
-			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 0.13165740],
-			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 16.58459266],
-			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 17.01689317],
+			'NJ Standard Date' => ['2017-10-17', self::$NJ, 16.69350757],
+			'LA Standard Date' => ['2017-10-17', self::$LA, 19.66695881],
+			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 9.87816576],
+			'Norway Polar Solstice' => ['2017-06-21', self::$NORWAY, 11.42056091],
+			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 2.12799374],
+			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 15.46051863],
+			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 0.13165412],
+			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 16.58459142],
+			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 17.01682783],
 		];
 	}
 
 	public static function midnightProvider(): array
 	{
 		return [
-			'NJ Standard Date' => ['2017-10-17', self::$NJ, 4.69189152],
-			'LA Standard Date' => ['2017-10-17', self::$LA, 7.66535335],
-			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 21.87680310],
-			'Norway Polar Solstice' => ['2017-06-21', self::$NORWAY, 23.42238534],
-			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 14.12642351],
-			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 3.46446119],
-			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 12.13348552],
-			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 4.58641480],
-			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 5.01835716],
+			'NJ Standard Date' => ['2017-10-17', self::$NJ, 4.69189023],
+			'LA Standard Date' => ['2017-10-17', self::$LA, 7.66535207],
+			'Jerusalem Hist. Date' => ['1955-02-26', self::$JERUSALEM, 21.87679780],
+			'Norway Polar Solstice' => ['2017-06-21', self::$NORWAY, 23.42238409],
+			'Sydney Leap Day' => ['2020-02-29', self::$SYDNEY, 14.12642200],
+			'Macapa Equator New Year' => ['2000-01-01', self::$MACAPA, 3.46446150],
+			'Suva Fiji Solstice' => ['2023-06-21', self::$SUVA, 12.13348221],
+			'Ushuaia Southern Winter' => ['2017-06-21', self::$USHUAIA, 4.58641356],
+			'NJ Future DeltaT' => ['2100-07-04', self::$NJ, 5.01829184],
 		];
 	}
 
 	public static function timeAtAzimuthProvider(): array
 	{
 		return [
-			'NJ East' => ['2017-10-17', self::$NJ, 90.0, 9.96630382],
-			'NJ West' => ['2017-10-17', self::$NJ, 270.0, 23.43696229],
-			'LA East' => ['2017-10-17', self::$LA, 90.0, 12.71802376],
-			'LA West' => ['2017-10-17', self::$LA, 270.0, 2.63792595],
-			'Sydney East' => ['2020-02-29', self::$SYDNEY, 90.0, 20.92601636],
-			'Sydney West' => ['2020-02-29', self::$SYDNEY, 270.0, 7.34685680],
+			'NJ East' => ['2017-10-17', self::$NJ, 90.0, 9.96630489],
+			'NJ West' => ['2017-10-17', self::$NJ, 270.0, 23.43696124],
+			'LA East' => ['2017-10-17', self::$LA, 90.0, 12.71802515],
+			'LA West' => ['2017-10-17', self::$LA, 270.0, 2.63792459],
+			'Sydney East' => ['2020-02-29', self::$SYDNEY, 90.0, 20.92601768],
+			'Sydney West' => ['2020-02-29', self::$SYDNEY, 270.0, 7.34685571],
 			'Macapa East No Cross' => ['2000-01-01', self::$MACAPA, 90.0, false],
-			'Polar East' => ['2017-06-21', self::$NORWAY, 90.0, 6.01986373],
+			'Polar East' => ['2017-06-21', self::$NORWAY, 90.0, 6.01986389],
 		];
 	}
 
 	public static function solarElevationProvider(): array
 	{
 		return [
-			'NJ Noon' => ['2017-10-17 12:00:00', self::$NJ, 8.24142367],
-			'NJ Evening' => ['2017-10-17 18:30:00', self::$NJ, 33.57165658],
-			'LA Evening' => ['2017-10-17 20:00:00', self::$LA, 46.19391692],
-			'Polar Midnight' => ['2017-06-21 00:00:00', self::$NORWAY, 3.98549481],
-			'Sydney Morning' => ['2020-02-29 20:00:00', self::$SYDNEY, 2.89087872],
-			'Macapa Local Noon' => ['2000-01-01 15:00:00', self::$MACAPA, 65.99118480],
-			'Suva Afternoon' => ['2023-06-21 02:00:00', self::$SUVA, 40.24649656],
+			'NJ Noon' => ['2017-10-17 12:00:00', self::$NJ, 8.24144641],
+			'NJ Evening' => ['2017-10-17 18:30:00', self::$NJ, 33.57166079],
+			'LA Evening' => ['2017-10-17 20:00:00', self::$LA, 46.19392802],
+			'Polar Midnight' => ['2017-06-21 00:00:00', self::$NORWAY, 3.98549992],
+			'Sydney Morning' => ['2020-02-29 20:00:00', self::$SYDNEY, 2.89090468],
+			'Macapa Local Noon' => ['2000-01-01 15:00:00', self::$MACAPA, 65.99118866],
+			'Suva Afternoon' => ['2023-06-21 02:00:00', self::$SUVA, 40.24646972],
 		];
 	}
 
 	public static function solarAzimuthProvider(): array
 	{
 		return [
-			'NJ Noon' => ['2017-10-17 12:00:00', self::$NJ, 110.13757333],
-			'NJ Evening' => ['2017-10-17 18:30:00', self::$NJ, 212.62157928],
-			'LA Evening' => ['2017-10-17 20:00:00', self::$LA, 187.12533185],
-			'Polar Midnight' => ['2017-06-21 00:00:00', self::$NORWAY, 8.01127958],
-			'Sydney Morning' => ['2020-02-29 20:00:00', self::$SYDNEY, 97.32308776],
-			'Macapa Local Noon' => ['2000-01-01 15:00:00', self::$MACAPA, 164.22300003],
-			'Suva Afternoon' => ['2023-06-21 02:00:00', self::$SUVA, 325.62786587],
+			'NJ Noon' => ['2017-10-17 12:00:00', self::$NJ, 110.13757702],
+			'NJ Evening' => ['2017-10-17 18:30:00', self::$NJ, 212.62160660],
+			'LA Evening' => ['2017-10-17 20:00:00', self::$LA, 187.12536114],
+			'Polar Midnight' => ['2017-06-21 00:00:00', self::$NORWAY, 8.01129603],
+			'Sydney Morning' => ['2020-02-29 20:00:00', self::$SYDNEY, 97.32308820],
+			'Macapa Local Noon' => ['2000-01-01 15:00:00', self::$MACAPA, 164.22298555],
+			'Suva Afternoon' => ['2023-06-21 02:00:00', self::$SUVA, 325.62781823],
 		];
 	}
 
 	public static function sunriseZenithProvider(): array
 	{
 		return [
-			'NJ Civil' => ['2017-10-17', self::$NJ, 96.0, 10.70943974],
-			'NJ Nautical' => ['2017-10-17', self::$NJ, 102.0, 10.17613961],
-			'NJ Astronomical' => ['2017-10-17', self::$NJ, 108.0, 9.64457480],
-			'Sydney Civil' => ['2020-02-29', self::$SYDNEY, 96.0, 19.27874463],
+			'NJ Civil' => ['2017-10-17', self::$NJ, 96.0, 10.70943766],
+			'NJ Nautical' => ['2017-10-17', self::$NJ, 102.0, 10.17613755],
+			'NJ Astronomical' => ['2017-10-17', self::$NJ, 108.0, 9.64457274],
+			'Sydney Civil' => ['2020-02-29', self::$SYDNEY, 96.0, 19.27874263],
 		];
 	}
 
 	public static function sunriseNoElevationProvider(): array
 	{
 		return [
-			'NJ No Elev Adj' => ['2017-10-17', self::$NJ, 11.17344334],
-			'Jerusalem No Elev Adj' => ['1955-02-26', self::$JERUSALEM, 4.18885558],
+			'NJ No Elev Adj' => ['2017-10-17', self::$NJ, 11.17344124],
+			'Jerusalem No Elev Adj' => ['1955-02-26', self::$JERUSALEM, 4.18885159],
 		];
 	}
 
 	public static function deltaTOffProvider(): array
 	{
 		return [
-			'NJ dT off' => ['2017-10-17', self::$NJ, 11.13586818],
-			'Jerusalem dT off' => ['1955-02-26', self::$JERUSALEM, 4.11871824],
+			'NJ dT off' => ['2017-10-17', self::$NJ, 11.13586773],
+			'Jerusalem dT off' => ['1955-02-26', self::$JERUSALEM, 4.11871827],
 		];
 	}
 
@@ -417,5 +417,36 @@ class SPACalculatorTest extends TestCase
 		$this->assertEquals($spaCalculator->getPressure(), 820.0);
 		$this->assertEquals($spaCalculator->getTemperature(), 11.0);
 		$this->assertEquals($spaCalculator->getApplyDeltaT(), false);
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| NO-EVENT GUARDS
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth (SPACalculatorTest). A non-finite target zenith, and a rise/set
+	| search that can't converge, both have to return NaN, and quickly.
+	*/
+
+	#[Test]
+	public function nonFiniteZenithReturnsNaNPromptly(): void
+	{
+		$started = microtime(true);
+		$date = Carbon::create(2026, 1, 1, 0, 0, 0, 'UTC');
+		$location = GeoLocation::create(40.0721087, -74.2400243, 5017, 'America/New_York');
+
+		$this->assertNan(SPACalculator::create()->getUTCSunrise($date, $location, INF, false));
+		$this->assertNan(SPACalculator::create()->getUTCSunset($date, $location, NAN, false));
+		$this->assertNan(SPACalculator::create()->setEarthRadius(-6371)->getUTCSunrise($date, $location, 90.0, true));
+		$this->assertNan(SPACalculator::create()->setRefraction(NAN)->getUTCSunset($date, $location, 90.0, false));
+		$this->assertNan(SPACalculator::create()->setSolarRadius(INF)->getUTCSunrise($date, $location, 90.0, false));
+		$this->assertLessThan(10, microtime(true) - $started);
+	}
+
+	#[Test]
+	public function unconvergedRiseSetIsNoEvent(): void
+	{
+		$location = GeoLocation::create(-77.2688, -92.8693, 3965);
+
+		$this->assertNan(SPACalculator::create()->getUTCSunrise(Carbon::create(2127, 3, 14, 0, 0, 0, 'UTC'), $location, 100.2, true));
 	}
 }

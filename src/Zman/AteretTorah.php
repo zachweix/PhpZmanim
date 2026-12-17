@@ -59,11 +59,11 @@ trait AteretTorah
 
 	public function getMinchaKetanaAteretTorah(): Carbon|null
 	{
-		return $this->getMinchaKetana($this->getAlos72Zmanis(), $this->getTzaisAteretTorah(), false);
+		return $this->nullIfAfterSunset($this->getMinchaKetana($this->getAlos72Zmanis(), $this->getTzaisAteretTorah(), false));
 	}
 
 	public function getPlagHaminchaAteretTorah(): Carbon|null
 	{
-		return $this->getPlagHamincha($this->getAlos72Zmanis(), $this->getTzaisAteretTorah(), false);
+		return $this->nullIfAfterSunset($this->getPlagHamincha($this->getAlos72Zmanis(), $this->getTzaisAteretTorah(), false));
 	}
 }

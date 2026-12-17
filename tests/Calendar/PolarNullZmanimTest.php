@@ -38,9 +38,12 @@ use PhpZmanim\Zman;
  * Every expected value here is ground truth generated from the current KosherJava
  * (ComprehensiveZmanimCalendar, default NOAACalculator, useElevation false). The fixtures are
  * deliberately mixed: Tromso on the summer solstice returns null for all of them, Tromso in
- * midwinter returns a real time for all but two, and Reykjavik / Anchorage on the solstice sit in
+ * midwinter returns a real time for all but four, and Reykjavik / Anchorage on the solstice sit in
  * between. That combination pins the null handling in both directions, so a fix that over-nulls
  * fails just as loudly as one that throws.
+ *
+ * The last two groups pin the zmanim that return null when they would fall outside a very short
+ * day, and the zmanim built on getFixedLocalChatzosHayom(), which is null at Tromso on 2026-11-27.
  */
 class PolarNullZmanimTest extends TestCase
 {
@@ -49,6 +52,7 @@ class PolarNullZmanimTest extends TestCase
 		'tromsoPolarNight' => ['lat' => 69.6492, 'lon' => 18.9553, 'elev' => 10, 'tz' => 'Europe/Oslo', 'date' => [2026, 1, 15]],
 		'reykjavikSummer' => ['lat' => 64.1265, 'lon' => -21.8174, 'elev' => 0, 'tz' => 'Atlantic/Reykjavik', 'date' => [2026, 6, 21]],
 		'anchorageSummer' => ['lat' => 61.2181, 'lon' => -149.9003, 'elev' => 30, 'tz' => 'America/Anchorage', 'date' => [2026, 6, 21]],
+		'tromsoNovember' => ['lat' => 69.6492, 'lon' => 18.9553, 'elev' => 10, 'tz' => 'Europe/Oslo', 'date' => [2026, 11, 27]],
 	];
 
 	private function calendarFor(string $location): Zman
@@ -173,20 +177,20 @@ class PolarNullZmanimTest extends TestCase
 			'tromsoPolarNight getAlos96Minutes' => ['tromsoPolarNight', 'getAlos96Minutes', '2026-01-15T08:52:45.058Z'],
 			'tromsoPolarNight getBainHashmashosRT13Point5MinutesBefore7Point083Degrees' => ['tromsoPolarNight', 'getBainHashmashosRT13Point5MinutesBefore7Point083Degrees', '2026-01-15T13:55:36.723Z'],
 			'tromsoPolarNight getBainHashmashosRT58Point5Minutes' => ['tromsoPolarNight', 'getBainHashmashosRT58Point5Minutes', '2026-01-15T12:17:36.977Z'],
-			'tromsoPolarNight getBainHashmashosYereim13Point5Minutes' => ['tromsoPolarNight', 'getBainHashmashosYereim13Point5Minutes', '2026-01-15T11:05:36.977Z'],
-			'tromsoPolarNight getBainHashmashosYereim16Point875Minutes' => ['tromsoPolarNight', 'getBainHashmashosYereim16Point875Minutes', '2026-01-15T11:02:14.477Z'],
-			'tromsoPolarNight getBainHashmashosYereim18Minutes' => ['tromsoPolarNight', 'getBainHashmashosYereim18Minutes', '2026-01-15T11:01:06.977Z'],
-			'tromsoPolarNight getCandleLighting' => ['tromsoPolarNight', 'getCandleLighting', '2026-01-15T11:01:06.977Z'],
+			'tromsoPolarNight getBainHashmashosYereim13Point5Minutes' => ['tromsoPolarNight', 'getBainHashmashosYereim13Point5Minutes', '2026-01-15T11:13:52.193Z'],
+			'tromsoPolarNight getBainHashmashosYereim16Point875Minutes' => ['tromsoPolarNight', 'getBainHashmashosYereim16Point875Minutes', '2026-01-15T11:13:52.193Z'],
+			'tromsoPolarNight getBainHashmashosYereim18Minutes' => ['tromsoPolarNight', 'getBainHashmashosYereim18Minutes', '2026-01-15T11:13:52.193Z'],
+			'tromsoPolarNight getCandleLighting' => ['tromsoPolarNight', 'getCandleLighting', '2026-01-15T11:13:52.193Z'],
 			'tromsoPolarNight getChatzosHayomAsHalfDay' => ['tromsoPolarNight', 'getChatzosHayomAsHalfDay', '2026-01-15T10:53:56.017Z'],
 			'tromsoPolarNight getMinchaGedola16Point1Degrees' => ['tromsoPolarNight', 'getMinchaGedola16Point1Degrees', '2026-01-15T11:20:29.603Z'],
 			'tromsoPolarNight getMinchaGedola72Minutes' => ['tromsoPolarNight', 'getMinchaGedola72Minutes', '2026-01-15T11:02:01.930Z'],
 			'tromsoPolarNight getMinchaGedolaAteretTorah' => ['tromsoPolarNight', 'getMinchaGedolaAteretTorah', '2026-01-15T11:15:23.426Z'],
 			'tromsoPolarNight getMinchaGedolaBaalHatanya' => ['tromsoPolarNight', 'getMinchaGedolaBaalHatanya', '2026-01-15T10:59:45.615Z'],
 			'tromsoPolarNight getMinchaGedolaGRA' => ['tromsoPolarNight', 'getMinchaGedolaGRA', '2026-01-15T10:56:01.930Z'],
-			'tromsoPolarNight getMinchaGedolaGRAGreaterThan30' => ['tromsoPolarNight', 'getMinchaGedolaGRAGreaterThan30', '2026-01-15T11:23:34.146Z'],
+			'tromsoPolarNight getMinchaGedolaGRAGreaterThan30' => ['tromsoPolarNight', 'getMinchaGedolaGRAGreaterThan30', '2026-01-15T10:56:01.930Z'],
 			'tromsoPolarNight getMinchaKetana16Point1Degrees' => ['tromsoPolarNight', 'getMinchaKetana16Point1Degrees', '2026-01-15T13:59:16.577Z'],
 			'tromsoPolarNight getMinchaKetana72Minutes' => ['tromsoPolarNight', 'getMinchaKetana72Minutes', '2026-01-15T11:50:37.410Z'],
-			'tromsoPolarNight getMinchaKetanaAteretTorah' => ['tromsoPolarNight', 'getMinchaKetanaAteretTorah', '2026-01-15T11:39:14.454Z'],
+			'tromsoPolarNight getMinchaKetanaAteretTorah' => ['tromsoPolarNight', 'getMinchaKetanaAteretTorah', null],
 			'tromsoPolarNight getMinchaKetanaBaalHatanya' => ['tromsoPolarNight', 'getMinchaKetanaBaalHatanya', '2026-01-15T11:34:42.098Z'],
 			'tromsoPolarNight getMinchaKetanaGRA' => ['tromsoPolarNight', 'getMinchaKetanaGRA', '2026-01-15T11:08:37.410Z'],
 			'tromsoPolarNight getPlagHamincha120Minutes' => ['tromsoPolarNight', 'getPlagHamincha120Minutes', '2026-01-15T12:48:52.193Z'],
@@ -194,7 +198,7 @@ class PolarNullZmanimTest extends TestCase
 			'tromsoPolarNight getPlagHamincha72Minutes' => ['tromsoPolarNight', 'getPlagHamincha72Minutes', '2026-01-15T12:10:52.193Z'],
 			'tromsoPolarNight getPlagHamincha90Minutes' => ['tromsoPolarNight', 'getPlagHamincha90Minutes', '2026-01-15T12:25:07.193Z'],
 			'tromsoPolarNight getPlagHamincha96Minutes' => ['tromsoPolarNight', 'getPlagHamincha96Minutes', '2026-01-15T12:29:52.193Z'],
-			'tromsoPolarNight getPlagHaminchaAteretTorah' => ['tromsoPolarNight', 'getPlagHaminchaAteretTorah', '2026-01-15T11:49:10.715Z'],
+			'tromsoPolarNight getPlagHaminchaAteretTorah' => ['tromsoPolarNight', 'getPlagHaminchaAteretTorah', null],
 			'tromsoPolarNight getSamuchLeMinchaKetana16Point1Degrees' => ['tromsoPolarNight', 'getSamuchLeMinchaKetana16Point1Degrees', '2026-01-15T13:32:48.748Z'],
 			'tromsoPolarNight getSamuchLeMinchaKetana72Minutes' => ['tromsoPolarNight', 'getSamuchLeMinchaKetana72Minutes', '2026-01-15T11:42:31.497Z'],
 			'tromsoPolarNight getSamuchLeMinchaKetanaGRA' => ['tromsoPolarNight', 'getSamuchLeMinchaKetanaGRA', '2026-01-15T11:06:31.497Z'],
@@ -375,6 +379,36 @@ class PolarNullZmanimTest extends TestCase
 			'anchorageSummer getTzais90Minutes' => ['anchorageSummer', 'getTzais90Minutes', '2026-06-22T09:12:40.018Z'],
 			'anchorageSummer getTzais96Minutes' => ['anchorageSummer', 'getTzais96Minutes', '2026-06-22T09:18:40.018Z'],
 			'anchorageSummer getTzaisAteretTorah' => ['anchorageSummer', 'getTzaisAteretTorah', '2026-06-22T08:22:40.018Z'],
+			// tromsoPolarNight
+			'tromsoPolarNight getSofZmanShma3HoursBeforeChatzos' => ['tromsoPolarNight', 'getSofZmanShma3HoursBeforeChatzos', null],
+			'tromsoPolarNight getSofZmanTfila2HoursBeforeChatzos' => ['tromsoPolarNight', 'getSofZmanTfila2HoursBeforeChatzos', null],
+			'tromsoPolarNight getMinchaGedola30Minutes' => ['tromsoPolarNight', 'getMinchaGedola30Minutes', null],
+			'tromsoPolarNight getMinchaGedolaGRAFixedLocalChatzos30Minutes' => ['tromsoPolarNight', 'getMinchaGedolaGRAFixedLocalChatzos30Minutes', '2026-01-15T11:14:10.728Z'],
+			'tromsoPolarNight getMinchaGedolaAhavatShalom' => ['tromsoPolarNight', 'getMinchaGedolaAhavatShalom', '2026-01-15T11:12:16.365Z'],
+			'tromsoPolarNight getMinchaKetanaAhavatShalom' => ['tromsoPolarNight', 'getMinchaKetanaAhavatShalom', null],
+			'tromsoPolarNight getPlagAhavatShalom' => ['tromsoPolarNight', 'getPlagAhavatShalom', null],
+			'tromsoPolarNight getFixedLocalChatzosHayom' => ['tromsoPolarNight', 'getFixedLocalChatzosHayom', '2026-01-15T10:44:10.728Z'],
+			'tromsoPolarNight getSofZmanShmaMGA18DegreesToFixedLocalChatzos' => ['tromsoPolarNight', 'getSofZmanShmaMGA18DegreesToFixedLocalChatzos', '2026-01-15T07:59:01.434Z'],
+			'tromsoPolarNight getSofZmanShmaMGA16Point1DegreesToFixedLocalChatzos' => ['tromsoPolarNight', 'getSofZmanShmaMGA16Point1DegreesToFixedLocalChatzos', '2026-01-15T08:10:19.277Z'],
+			'tromsoPolarNight getSofZmanShmaGRASunriseToFixedLocalChatzos' => ['tromsoPolarNight', 'getSofZmanShmaGRASunriseToFixedLocalChatzos', '2026-01-15T10:36:27.893Z'],
+			'tromsoPolarNight getSofZmanTfilaGRASunriseToFixedLocalChatzos' => ['tromsoPolarNight', 'getSofZmanTfilaGRASunriseToFixedLocalChatzos', '2026-01-15T10:39:02.171Z'],
+			'tromsoPolarNight getMinchaKetanaGRAFixedLocalChatzosToSunset' => ['tromsoPolarNight', 'getMinchaKetanaGRAFixedLocalChatzosToSunset', '2026-01-15T11:04:33.539Z'],
+			'tromsoPolarNight getPlagHaminchaGRAFixedLocalChatzosToSunset' => ['tromsoPolarNight', 'getPlagHaminchaGRAFixedLocalChatzosToSunset', '2026-01-15T11:11:50.258Z'],
+			// tromsoNovember
+			'tromsoNovember getSofZmanShma3HoursBeforeChatzos' => ['tromsoNovember', 'getSofZmanShma3HoursBeforeChatzos', null],
+			'tromsoNovember getSofZmanTfila2HoursBeforeChatzos' => ['tromsoNovember', 'getSofZmanTfila2HoursBeforeChatzos', null],
+			'tromsoNovember getMinchaGedola30Minutes' => ['tromsoNovember', 'getMinchaGedola30Minutes', null],
+			'tromsoNovember getMinchaGedolaGRAFixedLocalChatzos30Minutes' => ['tromsoNovember', 'getMinchaGedolaGRAFixedLocalChatzos30Minutes', null],
+			'tromsoNovember getMinchaGedolaAhavatShalom' => ['tromsoNovember', 'getMinchaGedolaAhavatShalom', '2026-11-27T10:50:21.247Z'],
+			'tromsoNovember getMinchaKetanaAhavatShalom' => ['tromsoNovember', 'getMinchaKetanaAhavatShalom', null],
+			'tromsoNovember getPlagAhavatShalom' => ['tromsoNovember', 'getPlagAhavatShalom', null],
+			'tromsoNovember getFixedLocalChatzosHayom' => ['tromsoNovember', 'getFixedLocalChatzosHayom', null],
+			'tromsoNovember getSofZmanShmaMGA18DegreesToFixedLocalChatzos' => ['tromsoNovember', 'getSofZmanShmaMGA18DegreesToFixedLocalChatzos', null],
+			'tromsoNovember getSofZmanShmaMGA16Point1DegreesToFixedLocalChatzos' => ['tromsoNovember', 'getSofZmanShmaMGA16Point1DegreesToFixedLocalChatzos', null],
+			'tromsoNovember getSofZmanShmaGRASunriseToFixedLocalChatzos' => ['tromsoNovember', 'getSofZmanShmaGRASunriseToFixedLocalChatzos', null],
+			'tromsoNovember getSofZmanTfilaGRASunriseToFixedLocalChatzos' => ['tromsoNovember', 'getSofZmanTfilaGRASunriseToFixedLocalChatzos', null],
+			'tromsoNovember getMinchaKetanaGRAFixedLocalChatzosToSunset' => ['tromsoNovember', 'getMinchaKetanaGRAFixedLocalChatzosToSunset', null],
+			'tromsoNovember getPlagHaminchaGRAFixedLocalChatzosToSunset' => ['tromsoNovember', 'getPlagHaminchaGRAFixedLocalChatzosToSunset', null],
 		];
 	}
 

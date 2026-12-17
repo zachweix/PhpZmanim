@@ -266,4 +266,25 @@ class MoladTest extends TestCase
 		$this->assertTrue($molad->equalTo($newYork));
 		$this->assertSame('2023-09-14 23:28:03', $newYork->format('Y-m-d H:i:s'));
 	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| GREGORIAN YEAR 0
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth (UT_JewishDateNavigation).
+	*/
+
+	#[Test]
+	public function moladInGregorianYear0(): void
+	{
+		$molad = JewishDate::create(3761, JewishDate::TEVES, 20)->getMolad();
+
+		$this->assertSame(0, $molad->getGregorianYear());
+		$this->assertSame(12, $molad->getGregorianMonth());
+		$this->assertSame(12, $molad->getGregorianDayOfMonth());
+		$this->assertSame(3, $molad->getDayOfWeek());
+		$this->assertSame(20, $molad->getMoladHours());
+		$this->assertSame(7, $molad->getMoladMinutes());
+		$this->assertSame(2, $molad->getMoladChalakim());
+	}
 }

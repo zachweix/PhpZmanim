@@ -39,7 +39,7 @@ trait Midnight
 {
 	public function getSolarMidnight(): Carbon|null
 	{
-		$midnight = $this->astronomicalCalculator->getUTCMidnight($this->getAdjustedDate(), $this->geoLocation);
+		$midnight = $this->astronomicalCalculator->getCachedUTCMidnight($this->getAdjustedDate(), $this->geoLocation);
 
 		return $this->toAdjustedCarbon($midnight, Zman::MIDNIGHT);
 	}

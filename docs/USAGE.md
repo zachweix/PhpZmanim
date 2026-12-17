@@ -71,6 +71,27 @@ $zman->setUseAstronomicalChatzosForOtherZmanim(false); // base other zmanim on a
 
 Each setter returns the `Zman` instance, so calls can be chained.
 
+#### Horizon elevation
+
+Elevation raises the observer above sea level, which makes sunrise earlier and sunset later. When the horizon in the direction of sunrise or sunset is itself raised, the observer is only that much higher than what they are looking at. Set the horizon heights (in meters above sea level) on a `GeoLocation`, either as the last two arguments of `GeoLocation::create()` or with setters, and pass it to the `Zman` constructor:
+
+```php
+use PhpZmanim\GeoLocation;
+use PhpZmanim\Zman;
+
+$geoLocation = GeoLocation::create(31.7683, 35.2137, 800, 'Asia/Jerusalem', 'Jerusalem')
+    ->setHorizonElevationAtSunrise(300)   // the eastern horizon is 300 m above sea level
+    ->setHorizonElevationAtSunset(900);   // the western horizon is higher than the observer
+
+$zman = new Zman(2026, 3, 20, $geoLocation);
+$zman->setUseElevation(true);
+
+$geoLocation->getSunriseElevation();  // 500.0, the height used for sunrise
+$geoLocation->getSunsetElevation();   // 0.0, a higher horizon never makes sunset earlier
+```
+
+Both horizons default to `0` (sea level), so existing code gets the same times as before. A horizon can't be negative, `NAN` or infinite. Horizon elevation applies wherever elevation does: `getSunrise()` and `getSunset()` always use it, and zmanim built on elevation-adjusted sunrise and sunset use it when `setUseElevation(true)` is on.
+
 ### Calculators
 
 The default engine is the `NoaaCalculator`. Four are available:
@@ -106,6 +127,16 @@ $calculator->setUseApparentSolarRadius(false);
 ```
 
 Note that `setSolarRadius()` turns off the apparent solar radius, since supplying an explicit radius implies a fixed one. Call `setUseApparentSolarRadius(true)` afterwards if you want it back on.
+
+Calculators cache their sunrise, sunset, noon and midnight results for the last few dates, keyed by location and zenith, and clear the cache whenever a setting changes. The cache doesn't change any result. Turn it off with `setUseResultCache(false)`, and read the setting with `getUseResultCache()`. `equals()` ignores both the cache and this setting. To turn the cache off for a `Zman`, give it a calculator with the cache off:
+
+```php
+use PhpZmanim\Calculator\NoaaCalculator;
+
+$zman->setAstronomicalCalculator(NoaaCalculator::create()->setUseResultCache(false));
+```
+
+`getAstronomicalCalculator()` returns a copy, so changing the calculator it returns doesn't affect the `Zman`.
 
 ### Full list of zmanim
 
@@ -282,6 +313,10 @@ $zman->getCandleLighting();  // sea-level sunset minus the candle-lighting offse
 $zman->isAssurBemelacha($currentTime, $tzais, $inIsrael);
 ```
 
+Candle lighting can't be earlier than `getPlagHaminchaGRA()`. On very short winter days near the polar circles, where sunset minus the offset would fall before plag hamincha, `getCandleLighting()` returns plag hamincha instead. The three `getBainHashmashosYereim*Minutes()` zmanim do the same.
+
+`isAssurBemelacha()` accepts a `null` `$tzais`. When the date needs a time that can't be calculated at the location (sunset on erev Shabbos or Yom Tov, or tzais on Shabbos or Yom Tov, as in the polar regions), it throws a `RuntimeException` rather than guessing.
+
 `JewishDate` has a day-level counterpart, `isAssurBemelacha()`, which takes no time arguments and answers for the day as a whole.
 
 #### Bain Hashmashos (twilight)
@@ -415,6 +450,19 @@ $zman->getPolarPlagHaminchaBenIshChai();
 $zman->getPolarPlagHaminchaTeshuvosVehanhagos();
 $zman->getPolarStartOfDayTeshuvosVehanhagos();
 ```
+
+Any other zman can be calculated from the Ben Ish Chai's polar day by passing its start and end to the generic methods:
+
+```php
+$start = $zman->getPolarSunriseBenIshChai();
+$end = $zman->getPolarSunsetBenIshChai();
+
+$zman->getSofZmanShma($start, $end);
+$zman->getSofZmanTfila($start, $end);
+$zman->getMinchaGedola($start, $end);
+```
+
+On very short days near the polar circles, some zmanim return `null` when they would fall outside the day: `getSofZmanShma3HoursBeforeChatzos()` and `getSofZmanTfila2HoursBeforeChatzos()` before sunrise, `getFixedLocalChatzosHayom()` before sunrise or after sunset (which also makes the zmanim built on it `null`, such as `getSofZmanShmaGRASunriseToFixedLocalChatzos()`), and `getMinchaGedola30Minutes()`, `getMinchaGedolaGRAFixedLocalChatzos30Minutes()`, `getMinchaKetanaAhavatShalom()`, `getPlagAhavatShalom()`, `getMinchaKetanaAteretTorah()` and `getPlagHaminchaAteretTorah()` after sunset.
 
 ### Custom zmanim
 

@@ -48,7 +48,7 @@ trait Gregorian
 
 	private function absDateToGregorian(): void
 	{
-		$year = intdiv($this->gregorianAbsDate, 366);
+		$year = self::floorDiv($this->gregorianAbsDate, 366);
 		while ($this->gregorianAbsDate >= self::gregorianDateToAbsDate($year + 1, 1, 1)) {
 			$year++;
 		}
@@ -73,9 +73,16 @@ trait Gregorian
 		$lastYear = $year - 1;
 		return $absDate
 			+ 365 * $lastYear
-			+ intdiv($lastYear, 4)
-			- intdiv($lastYear, 100)
-			+ intdiv($lastYear, 400);
+			+ self::floorDiv($lastYear, 4)
+			- self::floorDiv($lastYear, 100)
+			+ self::floorDiv($lastYear, 400);
+	}
+
+	private static function floorDiv(int $dividend, int $divisor): int
+	{
+		$quotient = intdiv($dividend, $divisor);
+
+		return ($dividend % $divisor !== 0 && (($dividend < 0) !== ($divisor < 0))) ? $quotient - 1 : $quotient;
 	}
 
 	private static function getLastDayOfGregorianMonth(int $year, int $month): int

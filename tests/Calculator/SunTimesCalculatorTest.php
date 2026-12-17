@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PhpZmanim\GeoLocation;
 use PhpZmanim\Calculator\AstronomicalCalculator;
 use PhpZmanim\Calculator\SunTimesCalculator;
+use PhpZmanim\Zman;
 
 class SunTimesCalculatorTest extends TestCase
 {
@@ -274,5 +275,14 @@ class SunTimesCalculatorTest extends TestCase
 			$this->geo(self::$NJ),
 			90.0
 		);
+	}
+
+	#[Test]
+	public function polarTeshuvosVehanhagosThrowsLikeTheOtherUnsupportedMethods(): void
+	{
+		$zman = Zman::create(2026, 12, 20, 78.2232, 15.6267, 0, 'Arctic/Longyearbyen', SunTimesCalculator::create());
+
+		$this->expectException(\BadMethodCallException::class);
+		$zman->getPolarStartOfDayTeshuvosVehanhagos();
 	}
 }

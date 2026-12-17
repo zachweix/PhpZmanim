@@ -52,12 +52,15 @@ class GeoLocation
 		private float $longitude = 0.0,
 		private float $elevation = 0.0,
 		private string $timezone = 'GMT',
-		private ?string $locationName = null
+		private ?string $locationName = null,
+		private float $horizonElevationAtSunrise = 0.0,
+		private float $horizonElevationAtSunset = 0.0
 	) {
-		// These 3 need more validation
 		$this->setLatitude($latitude);
 		$this->setLongitude($longitude);
 		$this->setElevation($elevation);
+		$this->setHorizonElevationAtSunrise($horizonElevationAtSunrise);
+		$this->setHorizonElevationAtSunset($horizonElevationAtSunset);
 	}
 
 	public static function create(
@@ -65,10 +68,12 @@ class GeoLocation
 		float $longitude = 0.0,
 		float $elevation = 0.0,
 		string $timezone = 'GMT',
-		?string $locationName = null
+		?string $locationName = null,
+		float $horizonElevationAtSunrise = 0.0,
+		float $horizonElevationAtSunset = 0.0
 	): self
 	{
-		return new static($latitude, $longitude, $elevation, $timezone, $locationName);
+		return new static($latitude, $longitude, $elevation, $timezone, $locationName, $horizonElevationAtSunrise, $horizonElevationAtSunset);
 	}
 
 	/*
@@ -126,6 +131,54 @@ class GeoLocation
 		$this->elevation = $elevation;
 
 		return $this;
+	}
+
+	public function getHorizonElevationAtSunrise(): float
+	{
+		return $this->horizonElevationAtSunrise;
+	}
+
+	public function setHorizonElevationAtSunrise(float $horizonElevationAtSunrise): self
+	{
+		self::validateHorizonElevation($horizonElevationAtSunrise);
+
+		$this->horizonElevationAtSunrise = $horizonElevationAtSunrise;
+
+		return $this;
+	}
+
+	public function getHorizonElevationAtSunset(): float
+	{
+		return $this->horizonElevationAtSunset;
+	}
+
+	public function setHorizonElevationAtSunset(float $horizonElevationAtSunset): self
+	{
+		self::validateHorizonElevation($horizonElevationAtSunset);
+
+		$this->horizonElevationAtSunset = $horizonElevationAtSunset;
+
+		return $this;
+	}
+
+	private static function validateHorizonElevation(float $horizonElevation): void
+	{
+		if ($horizonElevation < 0) {
+			throw new InvalidArgumentException('Horizon elevation cannot be negative');
+		}
+		if (is_nan($horizonElevation) || is_infinite($horizonElevation)) {
+			throw new InvalidArgumentException('Horizon elevation cannot be NaN or infinite');
+		}
+	}
+
+	public function getSunriseElevation(): float
+	{
+		return max($this->elevation - $this->horizonElevationAtSunrise, 0);
+	}
+
+	public function getSunsetElevation(): float
+	{
+		return max($this->elevation - $this->horizonElevationAtSunset, 0);
 	}
 
 	public function getTimezone(): string

@@ -74,6 +74,16 @@ trait Sunrise
 		return $this->useElevation ? $this->getSunrise() : $this->getSeaLevelSunrise();
 	}
 
+	protected function nullIfBeforeSunrise(?Carbon $zman): Carbon|null
+	{
+		$sunrise = $this->getElevationAdjustedSunrise();
+		if (!is_null($zman) && !is_null($sunrise) && $zman->lt($sunrise)) {
+			return null;
+		}
+
+		return $zman;
+	}
+
 	protected function getSunriseBaalHatanya(): Carbon|null
 	{
 		return $this->getSunriseOffsetByDegrees(Zman::ZENITH_1_POINT_583);
