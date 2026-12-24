@@ -2,17 +2,20 @@
 
 ## 4.1.0
 
-Brings PhpZmanim in line with KosherJava master as of 2026-12-17 (commit `83102d5`).
+Brings PhpZmanim in line with KosherJava master as of 2026-12-24 (commit `4f3348b`).
 
 ### Added
 
 - `GeoLocation` horizon elevation: `setHorizonElevationAtSunrise()` / `setHorizonElevationAtSunset()` (and their getters), two new optional trailing arguments on the constructor and `create()`, and `getSunriseElevation()` / `getSunsetElevation()`. Every elevation-adjusted sunrise and sunset uses the observer's height above that horizon. This always includes `getSunrise()` and `getSunset()`, and includes the zmanim built on them when `setUseElevation(true)` is on. Both default to sea level, so existing results don't change.
 - Calculators cache their sunrise, sunset, noon and midnight results (`getCachedUTCSunrise()`, `getCachedUTCSunset()`, `getCachedUTCNoon()`, `getCachedUTCMidnight()`). Turn it off by passing the `Zman` a calculator with `setUseResultCache(false)`. `equals()` ignores the cache and this setting.
+- Purim Meshulash: `YomTov::PURIM_MESHULASH` (value 38) and `isPurimMeshulash()`, for the Sunday after Shushan Purim falls on Shabbos.
 - The Hebrew formatter writes numbers up to 999,999, so dates with five-digit Jewish years format.
 
 ### Changed
 
 - **`Zman::isAssurBemelacha()` can now throw a `RuntimeException`.** When the date needs a time that can't be calculated at the location (sunset on erev Shabbos or Yom Tov, or tzais on Shabbos or Yom Tov, as in the polar regions), it throws instead of returning an answer based on a missing time. `$tzais` is now nullable.
+- `getYomTov()` returns `YomTov::PURIM_MESHULASH` instead of `YomTov::NONE` on Purim Meshulash, so `isYomTov()` is now `true` that day, in every location. `isPurim()` is still `false`. In a walled city (`setIsMukafChoma(true)`), tachanun is no longer recited that day.
+- Converting between Jewish and Gregorian dates is much faster, using [Ben Joffe's algorithm](https://www.benjoffe.com/fast-hebrew-date) as KosherJava now does. Results are the same. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for its license.
 - `getCandleLighting()` and `getBainHashmashosYereim18Minutes()`, `getBainHashmashosYereim16Point875Minutes()` and `getBainHashmashosYereim13Point5Minutes()` return `getPlagHaminchaGRA()` when they would otherwise be earlier than plag hamincha.
 - These zmanim return `null` on very short polar days instead of a time outside the day: `getSofZmanShma3HoursBeforeChatzos()`, `getSofZmanTfila2HoursBeforeChatzos()`, `getFixedLocalChatzosHayom()`, `getMinchaGedola30Minutes()`, `getMinchaGedolaGRAFixedLocalChatzos30Minutes()`, `getMinchaKetanaAhavatShalom()`, `getPlagAhavatShalom()`, `getMinchaKetanaAteretTorah()` and `getPlagHaminchaAteretTorah()`. Because `getFixedLocalChatzosHayom()` can now be `null`, so can `getSofZmanShmaMGA18DegreesToFixedLocalChatzos()`, `getSofZmanShmaMGA16Point1DegreesToFixedLocalChatzos()`, `getSofZmanShmaMGA90MinutesToFixedLocalChatzos()`, `getSofZmanShmaMGA72MinutesToFixedLocalChatzos()`, `getSofZmanShmaGRASunriseToFixedLocalChatzos()`, `getSofZmanTfilaGRASunriseToFixedLocalChatzos()`, `getMinchaKetanaGRAFixedLocalChatzosToSunset()` and `getPlagHaminchaGRAFixedLocalChatzosToSunset()`.
 - `getMinchaGedolaGreaterThan30()` returns the given time when the 30-minute zman is `null`, rather than `null`. `getMinchaGedolaAhavatShalom()` now goes through it.
@@ -25,4 +28,7 @@ Brings PhpZmanim in line with KosherJava master as of 2026-12-17 (commit `83102d
 
 - Sunrises and sunsets near the date line in polar regions are placed on the right date.
 - The Daf Yomi Yerushalmi cycle no longer skips a daf when a cycle extension starts on Yom Kippur or Tisha B'Av (the cycle ending in 2172 lost Niddah 13).
+- `setGeoLocation()`, and `setDate()` or the `Zman` constructor with a Carbon in another timezone, now switch the date to the location's timezone and keep the calendar date. Before, `getZmanMolad()` and the Kiddush Levana zmanim could be `null` or land on the wrong day.
+- The Hebrew names of Shushan Purim and Shushan Purim Katan had their words in the wrong order.
+- Moladim before the Gregorian year 1 get the right Gregorian date. For example, `new JewishDate(28391472360)`, the molad of Tishrei 3000, gave the invalid date `-760-1--129` and is now 24 August of the year -761.
 - The molad of Teves 3761, on 12 December of year 0, now has the right Gregorian date and day of the week. `subDays()` into the BC era throws an `InvalidArgumentException`.

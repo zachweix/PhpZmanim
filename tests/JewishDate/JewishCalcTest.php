@@ -339,6 +339,52 @@ class JewishCalcTest extends TestCase
 
 	/*
 	|--------------------------------------------------------------------------
+	| Rosh Hashana for each combination of dechiyos
+	|--------------------------------------------------------------------------
+	*/
+
+	#[Test]
+	#[DataProvider('dechiyosProvider')]
+	public function dechiyos(int $year, int $absDate, int $gy, int $gmo, int $gd, int $dayOfWeek, int $daysInYear): void
+	{
+		$roshHashana = JewishDate::create($year, JewishDate::TISHREI, 1);
+
+		$this->assertSame($absDate, $roshHashana->getAbsDate());
+		$this->assertGregorian($gy, $gmo, $gd, $roshHashana);
+		$this->assertSame($dayOfWeek, $roshHashana->getDayOfWeek());
+		$this->assertSame($daysInYear, $roshHashana->getDaysInJewishYear());
+		$this->assertJewish($year, JewishDate::TISHREI, 1, JewishDate::createFromDate($gy, $gmo, $gd));
+	}
+
+	public static function dechiyosProvider(): array
+	{
+		return [
+			'none'                    => [5700, 708096, 1939, 9,  14, 5, 385],
+			'Lo ADU Rosh'             => [5701, 708481, 1940, 10, 3,  5, 354],
+			'Molad Zaken'             => [5715, 713589, 1954, 9,  28, 3, 354],
+			'Molad Zaken and Lo ADU'  => [5703, 709190, 1942, 9,  12, 7, 383],
+			'GaTRaD'                  => [5718, 714683, 1957, 9,  26, 5, 354],
+			'BeTuTaKPaT'              => [5766, 732223, 2005, 10, 4,  3, 354],
+		];
+	}
+
+	#[Test]
+	public function everyDayOfA19YearCycleConvertsBothWays(): void
+	{
+		$date = JewishDate::create(5777, JewishDate::TISHREI, 1);
+		$end = JewishDate::create(5796, JewishDate::TISHREI, 1)->getAbsDate();
+
+		for ($previous = $date->copy(); $date->addDays(1)->getAbsDate() < $end; $previous = $date->copy()) {
+			$jewish = JewishDate::create($date->getJewishYear(), $date->getJewishMonth(), $date->getJewishDayOfMonth());
+			$this->assertSame($date->getAbsDate(), $jewish->getAbsDate());
+
+			$expectedDay = $previous->getJewishDayOfMonth() === $previous->getDaysInJewishMonth() ? 1 : $previous->getJewishDayOfMonth() + 1;
+			$this->assertSame($expectedDay, $date->getJewishDayOfMonth());
+		}
+	}
+
+	/*
+	|--------------------------------------------------------------------------
 	| resetDate() sets to today's Gregorian date
 	|--------------------------------------------------------------------------
 	*/

@@ -23,6 +23,8 @@
 use Carbon\Carbon;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PhpZmanim\GeoLocation;
 use PhpZmanim\Zman;
 
 /**
@@ -127,6 +129,33 @@ class SpecialDayZmanimTest extends TestCase
 		$this->assertNull($calendar->getZmanMolad());
 		$this->assertNull($calendar->getTchilasZmanKidushLevana3Days());
 		$this->assertNull($calendar->getSofZmanKidushLevana15Days());
+	}
+
+	public static function jerusalemCalendarProvider(): array
+	{
+		$jerusalem = GeoLocation::create(31.7683, 35.2137, 800, 'Asia/Jerusalem');
+		$newYork = GeoLocation::create(40.0828, -74.2094, 20, 'America/New_York');
+
+		return [
+			'created there' => [fn (string $date) => new Zman(Carbon::parse($date, 'Asia/Jerusalem'), null, null, $jerusalem)],
+			'moved with setGeoLocation()' => [fn (string $date) => (new Zman(Carbon::parse($date, 'America/New_York'), null, null, $newYork))->setGeoLocation($jerusalem)],
+			'constructed with a UTC date' => [fn (string $date) => new Zman(Carbon::parse($date, 'UTC'), null, null, $jerusalem)],
+			'setDate() with a New York date' => [fn (string $date) => (new Zman(2026, 1, 1, $jerusalem))->setDate(Carbon::parse($date, 'America/New_York'))],
+		];
+	}
+
+	#[Test]
+	#[DataProvider('jerusalemCalendarProvider')]
+	public function kidushLevanaUsesTheLocationsTimezone(\Closure $calendarFor): void
+	{
+		$this->assertInstant('2026-01-04T00:01:36.837333333Z', $calendarFor('2026-01-04')->getSofZmanKidushLevana15Days());
+		$this->assertNull($calendarFor('2026-01-03')->getSofZmanKidushLevana15Days());
+		$this->assertInstant('2026-05-01T21:19:51.836666666Z', $calendarFor('2026-05-02')->getSofZmanKidushLevanaBetweenMoldos());
+		$this->assertNull($calendarFor('2026-05-01')->getSofZmanKidushLevanaBetweenMoldos());
+		$this->assertInstant('2026-02-17T01:29:43.504Z', $calendarFor('2026-02-17')->getZmanMolad());
+		$this->assertInstant('2026-02-20T01:29:43.504Z', $calendarFor('2026-02-20')->getTchilasZmanKidushLevana3Days());
+		$this->assertInstant('2026-02-24T01:29:43.504Z', $calendarFor('2026-02-24')->getTchilasZmanKidushLevana7Days());
+		$this->assertSame('2026-02-24T00:00:00+02:00', $calendarFor('2026-02-24')->getDate()->toIso8601String());
 	}
 
 	/*

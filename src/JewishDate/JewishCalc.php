@@ -85,28 +85,44 @@ trait JewishCalc
 
 	private function absDateToJewish(): void
 	{
-		$this->jewishYear = intdiv($this->gregorianAbsDate - JewishDate::JEWISH_EPOCH, 366);
-
-		while ($this->gregorianAbsDate >= self::jewishDateToAbsDate($this->jewishYear + 1, JewishDate::TISHREI, 1)) {
-			$this->jewishYear++;
+		$year = intdiv(
+			($this->gregorianAbsDate - JewishDate::JEWISH_EPOCH + 346) * 19 * JewishDate::CHALAKIM_PER_DAY,
+			235 * JewishDate::CHALAKIM_PER_MONTH
+		);
+		$dayOfYear = $this->getDayOfJewishYear($year);
+		$dayOfNextYear = $this->getDayOfJewishYear($year + 1);
+		$yearLength = $dayOfYear - $dayOfNextYear;
+		if ($dayOfNextYear >= 0) {
+			$year++;
+			$dayOfYear = $dayOfNextYear;
 		}
 
-		$this->jewishMonth = $this->gregorianAbsDate < self::jewishDateToAbsDate($this->jewishYear, JewishDate::NISSAN, 1)
-			? JewishDate::TISHREI
-			: JewishDate::NISSAN;
+		$offset = ($yearLength * ($dayOfYear < 88 ? 239 : 187)) & 0xFF;
+		$scaledDay = $dayOfYear * 2218 + 62048 + $offset * 32;
+		$monthOfYear = $scaledDay >> 16;
+		$lastMonth = self::getLastMonthOfJewishYear($year);
 
-		while ($this->gregorianAbsDate > self::jewishDateToAbsDate($this->jewishYear, $this->jewishMonth, self::getDaysInJewishMonthForYear($this->jewishYear, $this->jewishMonth))) {
-			$this->jewishMonth++;
-		}
+		$this->jewishYear = $year;
+		$this->jewishMonth = $monthOfYear + 6 <= $lastMonth ? $monthOfYear + 6 : $monthOfYear + 6 - $lastMonth;
+		$this->jewishDay = intdiv($scaledDay & 0xFFFF, 2218) + 1;
+	}
 
-		$this->jewishDay = $this->gregorianAbsDate - self::jewishDateToAbsDate($this->jewishYear, $this->jewishMonth, 1) + 1;
+	private function getDayOfJewishYear(int $year): int
+	{
+		return $this->gregorianAbsDate - JewishDate::JEWISH_EPOCH - 1 - self::getJewishCalendarElapsedDays($year);
 	}
 
 	private static function jewishDateToAbsDate(int $year, int $month, int $dayOfMonth): int
 	{
-		$elapsed = self::getDaysSinceStartOfJewishYearForDate($year, $month, $dayOfMonth);
+		$yearStart = self::getJewishCalendarElapsedDays($year);
+		$yearLength = self::getJewishCalendarElapsedDays($year + 1) - $yearStart;
+		$isLeapYear = self::isJewishLeapYearForYear($year);
+		$monthOfYear = self::getJewishMonthOfYear($year, $month);
+		$priorMonthDays = intdiv($monthOfYear * 945 - 926 + ($isLeapYear ? 8 : 0), 32);
+		$kviah = $yearLength - ($isLeapYear ? 384 : 354);
+		$day = 5 - $monthOfYear * 2 < $kviah ? $dayOfMonth + $kviah : $dayOfMonth;
 
-		return $elapsed + self::getJewishCalendarElapsedDays($year) + JewishDate::JEWISH_EPOCH;
+		return JewishDate::JEWISH_EPOCH + $yearStart + $priorMonthDays + $day;
 	}
 
 	private static function getDaysSinceStartOfJewishYearForDate(int $year, int $month, int $dayOfMonth): int

@@ -44,7 +44,7 @@ The arguments, in order, are all optional:
 
 The defaults place you at Greenwich on today's date at sea level. If you pass `null` for the year, month, or day, today's **UTC** date is used, which may differ from your local date (e.g. 9:00 PM in New York on February 21 is 2:00 AM UTC on February 22).
 
-Every zman is retrieved with a `getX()` method and returns a [Carbon](https://carbon.nesbot.com/) instance in the timezone you supplied:
+Every zman is retrieved with a `getX()` method and returns a [Carbon](https://carbon.nesbot.com/) instance in the timezone you supplied (the [molad-based zmanim](#kiddush-levana--the-molad) are the exception):
 
 ```php
 $zman->getSunset();                   // Carbon
@@ -58,6 +58,8 @@ $zman->setDate(2019, 4, 19);  // set a new Gregorian date
 $zman->addDays(1);            // advance one day
 $zman->subDays(1);            // go back one day
 ```
+
+`setDate()` also takes a Carbon instance. Only its calendar date is used; the `Zman` always works in its location's timezone, and `setGeoLocation()` keeps the calendar date while switching to the new location's timezone.
 
 ### Configuration
 
@@ -439,6 +441,8 @@ $zman->getSofZmanKidushLevanaBetweenMoldos();
 $zman->getSofZmanKidushLevana15Days();
 ```
 
+These are based on the molad, so they come back in Jerusalem standard time (`GMT+2`) rather than your own timezone, as described under [Molad and tekufa](#molad-and-tekufa). The instant is correct; call `setTimezone()` on the result to read it where you are. The four Kiddush Levana zmanim also take an optional alos and tzais, and when the time falls between them (during the day) they return the alos or tzais you passed, in its own timezone.
+
 #### Polar (high-latitude) zmanim
 
 Alternative calculations intended for high latitudes, where they return values that the standard zmanim cannot:
@@ -540,6 +544,8 @@ $jewishDate->isYomKippur();
 $jewishDate->isPesach();
 $jewishDate->isCholHamoed();
 $jewishDate->isChanukah();
+$jewishDate->isPurim();
+$jewishDate->isPurimMeshulash();
 $jewishDate->isRoshChodesh();
 $jewishDate->isTaanis();
 
@@ -550,6 +556,8 @@ $jewishDate->getUpcomingParshah();     // the next Shabbos's Parshah (any day of
 $jewishDate->getDafYomiBavli();        // a Daf value object
 $jewishDate->getDafYomiYerushalmi();   // a Daf value object, or null on Yom Kippur / Tisha B'Av
 ```
+
+When Shushan Purim is on Shabbos, `getYomTov()` returns `YomTov::PURIM_MESHULASH` for the Sunday after it, and `isYomTov()` is `true`, whether or not `setIsMukafChoma()` is on. `isPurim()` is `false` that day. Only a walled city skips tachanun.
 
 `getDafYomiBavli()` returns a `Daf` value object; read it with `getMasechta()` (a masechta enum) and `getDaf()` (the page number), or format it directly (see below).
 

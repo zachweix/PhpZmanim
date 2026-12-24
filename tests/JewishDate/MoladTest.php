@@ -269,9 +269,9 @@ class MoladTest extends TestCase
 
 	/*
 	|--------------------------------------------------------------------------
-	| GREGORIAN YEAR 0
+	| GREGORIAN YEAR 0 AND EARLIER
 	|--------------------------------------------------------------------------
-	| KosherJava ground truth (UT_JewishDateNavigation).
+	| KosherJava ground truth (UT_JewishDateNavigation, UT_GregorianDateConversion).
 	*/
 
 	#[Test]
@@ -286,5 +286,31 @@ class MoladTest extends TestCase
 		$this->assertSame(20, $molad->getMoladHours());
 		$this->assertSame(7, $molad->getMoladMinutes());
 		$this->assertSame(2, $molad->getMoladChalakim());
+	}
+
+	#[Test]
+	#[DataProvider('moladBeforeYear1Provider')]
+	public function moladBeforeGregorianYear1(int $molad, array $gregorian, array $jewish, int $dayOfWeek): void
+	{
+		$date = new JewishDate($molad);
+
+		$this->assertSame($gregorian, [$date->getGregorianYear(), $date->getGregorianMonth(), $date->getGregorianDayOfMonth()]);
+		$this->assertSame($jewish, [$date->getJewishYear(), $date->getJewishMonth(), $date->getJewishDayOfMonth()]);
+		$this->assertSame($dayOfWeek, $date->getDayOfWeek());
+	}
+
+	public static function moladBeforeYear1Provider(): array
+	{
+		return [
+			'molad tohu'                => [31524,       [-3760, 9, 6],  [0, 6, 29],     1],
+			'Rosh Hashana of year 1'    => [51840,       [-3760, 9, 7],  [1, 7, 1],      2],
+			'molad of Tishrei 3000'     => [28391472360, [-761, 8, 24],  [2999, 6, 29],  4],
+			'leap day of year -400'     => [31804513920, [-400, 2, 29],  [3360, 12, 28], 3],
+			'1 March of year -100'      => [34644646080, [-100, 3, 1],   [3660, 12, 13], 5],
+			'leap day of year -4'       => [35553479040, [-4, 2, 29],    [3756, 12, 23], 5],
+			'leap day of year 0'        => [35591348160, [0, 2, 29],     [3760, 13, 7],  3],
+			'last day of year 0'        => [35599279680, [0, 12, 31],    [3761, 10, 17], 1],
+			'first day of year 1'       => [35599305600, [1, 1, 1],      [3761, 10, 18], 2],
+		];
 	}
 }

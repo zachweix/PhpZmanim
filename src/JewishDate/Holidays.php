@@ -177,6 +177,9 @@ trait Holidays
 					if ($day == 15) {
 						return YomTov::SHUSHAN_PURIM;
 					}
+					if ($day == 16 && $dayOfWeek == 1) {
+						return YomTov::PURIM_MESHULASH;
+					}
 				} else {
 					if ($day == 14) {
 						return YomTov::PURIM_KATAN;
@@ -195,6 +198,9 @@ trait Holidays
 				}
 				if ($day == 15) {
 					return YomTov::SHUSHAN_PURIM;
+				}
+				if ($day == 16 && $dayOfWeek == 1) {
+					return YomTov::PURIM_MESHULASH;
 				}
 				break;
 		}
@@ -324,6 +330,12 @@ trait Holidays
 		}
 
 		return $yomTov === YomTov::PURIM;
+	}
+
+	public function isPurimMeshulash(?YomTov $yomTov = null): bool
+	{
+		$yomTov = $yomTov ?? $this->getYomTov();
+		return $yomTov === YomTov::PURIM_MESHULASH;
 	}
 
 	public function getDayOfOmer(): int

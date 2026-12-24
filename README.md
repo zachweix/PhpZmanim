@@ -155,4 +155,5 @@ See **[docs/USAGE.md](docs/USAGE.md)** for the full formatting reference (parsha
 - **[docs/USAGE.md](docs/USAGE.md)** — full zmanim reference, configuration, calculators, custom zmanim, and the Jewish calendar & formatting API.
 - **[docs/UPGRADING.md](docs/UPGRADING.md)** — migrating existing code from v3 to v4.
 - **[CHANGELOG.md](CHANGELOG.md)** — what changed in each release.
+- **[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)** — licenses of the third-party code this library includes.
 - **[KosherJava documentation](https://kosherjava.com)** — the canonical reference for what each zman and method means.

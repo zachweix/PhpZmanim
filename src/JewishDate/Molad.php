@@ -48,28 +48,24 @@ trait Molad
 
 	private static function getJewishCalendarElapsedDays(int $year): int
 	{
-		$chalakimSince = self::getChalakimSinceMoladTohu($year, JewishDate::TISHREI);
-		$moladDay = intdiv($chalakimSince, JewishDate::CHALAKIM_PER_DAY);
-		$moladParts = $chalakimSince - $moladDay * JewishDate::CHALAKIM_PER_DAY;
+		$months = $year * 235 + JewishDate::SHIFT_M;
+		$month = intdiv($months, 19);
+		$monthRemainder = $months % 19;
 
-		return self::addDechiyos($year, $moladDay, $moladParts);
-	}
+		$excessChalakim = $month * JewishDate::MONTH_EXCESS_CHALAKIM;
+		$dayOfMolad = intdiv($excessChalakim, JewishDate::CHALAKIM_PER_DAY);
+		$partsOfMolad = $excessChalakim % JewishDate::CHALAKIM_PER_DAY;
+		$weekday = ($month + $dayOfMolad) % 7;
 
-	private static function addDechiyos(int $year, int $moladDay, int $moladParts): int
-	{
-		$roshHashanaDay = $moladDay;
-
-		if (($moladParts >= 19440)
-			|| ((($moladDay % 7) == 2) && ($moladParts >= 9924) && !self::isJewishLeapYearForYear($year))
-			|| ((($moladDay % 7) == 1) && ($moladParts >= 16789) && self::isJewishLeapYearForYear($year - 1))) {
-			$roshHashanaDay += 1;
+		if ($weekday > 1) {
+			$postponement = 1 - ($weekday % 2);
+		} elseif ($weekday == 1) {
+			$postponement = $monthRemainder < 12 && $partsOfMolad >= 16404 ? 2 : 0;
+		} else {
+			$postponement = $monthRemainder < 7 && $partsOfMolad >= 23269 ? 1 : 0;
 		}
 
-		if ((($roshHashanaDay % 7) == 0) || (($roshHashanaDay % 7) == 3) || (($roshHashanaDay % 7) == 5)) {
-			$roshHashanaDay += 1;
-		}
-
-		return $roshHashanaDay;
+		return $month * 29 + $dayOfMolad - JewishDate::SHIFT_D + $postponement;
 	}
 
 	private static function getChalakimSinceMoladTohu(int $year, int $month): int
