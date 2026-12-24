@@ -45,16 +45,21 @@ class SunTimesCalculator extends AstronomicalCalculator
 	|--------------------------------------------------------------------------
 	*/
 
+	protected function isResultCacheable(): bool
+	{
+		return true;
+	}
+
 	public function getUTCSunrise(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
 	{
-		$elevation = $adjustForElevation ? $geo->getElevation() : 0;
+		$elevation = $adjustForElevation ? $geo->getSunriseElevation() : 0;
 		$adjustedZenith = $this->adjustZenith($zenith, $elevation, $date);
 		return $this->getTimeUTC($date, $geo, $adjustedZenith, true);
 	}
 
 	public function getUTCSunset(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
 	{
-		$elevation = $adjustForElevation ? $geo->getElevation() : 0;
+		$elevation = $adjustForElevation ? $geo->getSunsetElevation() : 0;
 		$adjustedZenith = $this->adjustZenith($zenith, $elevation, $date);
 		return $this->getTimeUTC($date, $geo, $adjustedZenith, false);
 	}
@@ -80,7 +85,7 @@ class SunTimesCalculator extends AstronomicalCalculator
 		throw new BadMethodCallException('The SunTimesCalculator class does not implement the getTimeAtAzimuth method. Use the NoaaCalculator instead.');
 	}
 
-	public function getSolarElevation(Carbon $datetime, GeoLocation $geo): float
+	public function getSolarElevation(?Carbon $datetime, GeoLocation $geo): float
 	{
 		throw new BadMethodCallException('The SunTimesCalculator class does not implement the getSolarElevation method. Use the NoaaCalculator instead.');
 	}

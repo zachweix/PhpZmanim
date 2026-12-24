@@ -129,7 +129,7 @@ class Zman
 	public function setDate(Carbon|int|null $date = null, ?int $month = null, ?int $day = null): self
 	{
 		if ($date instanceof Carbon) {
-			$this->date = $date->copy()->startOfDay();
+			$this->date = $date->copy()->shiftTimezone($this->geoLocation->getTimezone())->startOfDay();
 
 			return $this;
 		}
@@ -171,6 +171,7 @@ class Zman
 	public function setGeoLocation(GeoLocation $geoLocation): self
 	{
 		$this->geoLocation = $geoLocation->copy();
+		$this->date = $this->date->copy()->shiftTimezone($this->geoLocation->getTimezone())->startOfDay();
 
 		return $this;
 	}

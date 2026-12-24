@@ -57,7 +57,7 @@ trait MinchaGedola
 
 	public function getMinchaGedola30Minutes(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getChatzosHayom(), 30 * Zman::MINUTE_MILLIS);
+		return $this->nullIfAfterSunset($this->getTimeOffset($this->getChatzosHayom(), 30 * Zman::MINUTE_MILLIS));
 	}
 
 	public function getMinchaGedola72Minutes(): Carbon|null
@@ -81,22 +81,23 @@ trait MinchaGedola
 	public function getMinchaGedolaAhavatShalom(): Carbon|null
 	{
 		$chatzos = $this->getChatzosHayom();
-		$minchaGedola30 = $this->getMinchaGedola30Minutes();
 		$shaahZmanis = $this->getShaahZmanisAlos16Point1DegreesToTzaisGeonim3Point7Degrees();
-		if ($chatzos == null || $minchaGedola30 == null || $shaahZmanis == null) {
+		if ($chatzos == null || $shaahZmanis == null) {
 			return null;
 		}
 
-		$minchaGedolaAhavatShalom = $this->getTimeOffset($chatzos, $shaahZmanis / 2);
-
-		return $minchaGedola30->gt($minchaGedolaAhavatShalom) ? $minchaGedola30 : $minchaGedolaAhavatShalom;
+		return $this->getMinchaGedolaGreaterThan30($this->getTimeOffset($chatzos, $shaahZmanis / 2));
 	}
 
 	public function getMinchaGedolaGreaterThan30(?Carbon $minchaGedola): Carbon|null
 	{
-		$minchaGedola30 = $this->getMinchaGedola30Minutes();
-		if ($minchaGedola30 == null || $minchaGedola == null) {
+		if ($minchaGedola == null) {
 			return null;
+		}
+
+		$minchaGedola30 = $this->getMinchaGedola30Minutes();
+		if ($minchaGedola30 == null) {
+			return $minchaGedola;
 		}
 
 		return $minchaGedola30->gt($minchaGedola) ? $minchaGedola30 : $minchaGedola;
@@ -109,6 +110,6 @@ trait MinchaGedola
 
 	public function getMinchaGedolaGRAFixedLocalChatzos30Minutes(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getFixedLocalChatzosHayom(), 30 * Zman::MINUTE_MILLIS);
+		return $this->nullIfAfterSunset($this->getTimeOffset($this->getFixedLocalChatzosHayom(), 30 * Zman::MINUTE_MILLIS));
 	}
 }

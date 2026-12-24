@@ -706,4 +706,43 @@ class JewishDateTest extends TestCase
 		$this->assertShalem($year);
 		$this->assertTrue($jewishDate->isJewishLeapYear());
 	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| YERUSHALMI CYCLES EXTENDED ON THEIR FIRST DAY / THE BC ERA
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth (UT_YerushalmiTest, UT_JewishDateNavigation).
+	*/
+
+	private function assertYerushalmiDaf(int $year, int $month, int $day, int $masechta, int $daf): void
+	{
+		$dafYomi = JewishDate::create(Carbon::createMidnightDate($year, $month, $day))->getDafYomiYerushalmi();
+
+		$this->assertSame($masechta, $dafYomi->getMasechta()->value, "$year-$month-$day");
+		$this->assertSame($daf, $dafYomi->getDaf(), "$year-$month-$day");
+	}
+
+	#[Test]
+	public function yerushalmiCycleExtendedForTishaBav(): void
+	{
+		$this->assertYerushalmiDaf(2172, 8, 6, 38, 12);
+		$this->assertYerushalmiDaf(2172, 8, 7, 38, 13);
+		$this->assertYerushalmiDaf(2172, 8, 8, 0, 1);
+	}
+
+	#[Test]
+	public function yerushalmiCycleWithTishaBavBeforeItsLastDaf(): void
+	{
+		$this->assertYerushalmiDaf(2480, 8, 14, 38, 12);
+		$this->assertNull(JewishDate::create(Carbon::createMidnightDate(2480, 8, 15))->getDafYomiYerushalmi());
+		$this->assertYerushalmiDaf(2480, 8, 16, 38, 13);
+		$this->assertYerushalmiDaf(2480, 8, 17, 0, 1);
+	}
+
+	#[Test]
+	public function subtractingDaysIntoTheBcEraThrows(): void
+	{
+		$this->expectException(\InvalidArgumentException::class);
+		JewishDate::create(Carbon::createMidnightDate(1, 1, 5))->subDays(5);
+	}
 }

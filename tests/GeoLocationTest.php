@@ -263,4 +263,73 @@ class GeoLocationTest extends TestCase
 		$this->assertEquals($geoLocation->getLatitude(), 40.0828);
 		$this->assertEquals($copy->getLatitude(), 10.0);
 	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| HORIZON ELEVATION
+	|--------------------------------------------------------------------------
+	*/
+
+	#[Test]
+	public function horizonElevationDefaultsToSeaLevel(): void
+	{
+		$geo = GeoLocation::create(latitude: 31.7683, longitude: 35.2137, elevation: 800);
+
+		$this->assertSame(0.0, $geo->getHorizonElevationAtSunrise());
+		$this->assertSame(0.0, $geo->getHorizonElevationAtSunset());
+		$this->assertSame(800.0, $geo->getSunriseElevation());
+		$this->assertSame(800.0, $geo->getSunsetElevation());
+	}
+
+	#[Test]
+	public function horizonElevationIsSetByTheConstructorAndCreate(): void
+	{
+		$constructed = new GeoLocation(31.7683, 35.2137, 800, 'Asia/Jerusalem', 'Jerusalem', 300, 900);
+		$created = GeoLocation::create(31.7683, 35.2137, 800, 'Asia/Jerusalem', 'Jerusalem', 300, 900);
+
+		$this->assertTrue($constructed->equals($created));
+		$this->assertSame(300.0, $created->getHorizonElevationAtSunrise());
+		$this->assertSame(900.0, $created->getHorizonElevationAtSunset());
+	}
+
+	#[Test]
+	public function observerHeightAboveTheHorizonIsNeverNegative(): void
+	{
+		$geo = GeoLocation::create(latitude: 31.7683, longitude: 35.2137, elevation: 800)
+			->setHorizonElevationAtSunrise(300)
+			->setHorizonElevationAtSunset(900);
+
+		$this->assertSame(500.0, $geo->getSunriseElevation());
+		$this->assertSame(0.0, $geo->getSunsetElevation());
+	}
+
+	#[Test]
+	public function horizonElevationTakesPartInEquality(): void
+	{
+		$geo = GeoLocation::create(latitude: 31.7683, longitude: 35.2137, elevation: 800);
+
+		$this->assertFalse($geo->equals($geo->copy()->setHorizonElevationAtSunrise(1)));
+		$this->assertFalse($geo->equals($geo->copy()->setHorizonElevationAtSunset(1)));
+	}
+
+	#[Test]
+	public function negativeHorizonElevationAtSunriseThrows(): void
+	{
+		$this->expectException(\InvalidArgumentException::class);
+		GeoLocation::create()->setHorizonElevationAtSunrise(-1);
+	}
+
+	#[Test]
+	public function infiniteHorizonElevationAtSunsetThrows(): void
+	{
+		$this->expectException(\InvalidArgumentException::class);
+		GeoLocation::create()->setHorizonElevationAtSunset(INF);
+	}
+
+	#[Test]
+	public function nanHorizonElevationInTheConstructorThrows(): void
+	{
+		$this->expectException(\InvalidArgumentException::class);
+		new GeoLocation(horizonElevationAtSunrise: NAN);
+	}
 }

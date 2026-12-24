@@ -24,6 +24,7 @@ namespace PhpZmanim\JewishDate;
 
 use Carbon\Carbon;
 use DateTimeZone;
+use PhpZmanim\JewishDate;
 
 /**
  * @property int $gregorianYear;
@@ -48,19 +49,9 @@ trait Gregorian
 
 	private function absDateToGregorian(): void
 	{
-		$year = intdiv($this->gregorianAbsDate, 366);
-		while ($this->gregorianAbsDate >= self::gregorianDateToAbsDate($year + 1, 1, 1)) {
-			$year++;
-		}
+		$date = gmdate('Y|n|j', ($this->gregorianAbsDate - JewishDate::ABS_DATE_OF_EPOCH_DAY_0) * 86400);
 
-		$month = 1;
-		while ($this->gregorianAbsDate > self::gregorianDateToAbsDate($year, $month, self::getLastDayOfGregorianMonth($year, $month))) {
-			$month++;
-		}
-
-		$this->gregorianYear = $year;
-		$this->gregorianMonth = $month;
-		$this->gregorianDayOfMonth = $this->gregorianAbsDate - self::gregorianDateToAbsDate($year, $month, 1) + 1;
+		[$this->gregorianYear, $this->gregorianMonth, $this->gregorianDayOfMonth] = array_map('intval', explode('|', $date));
 	}
 
 	private static function gregorianDateToAbsDate(int $year, int $month, int $dayOfMonth): int

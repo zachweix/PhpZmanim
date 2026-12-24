@@ -20,10 +20,12 @@
  * http://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
  */
 
+use Carbon\Carbon;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PhpZmanim\JewishDate;
+use PhpZmanim\JewishDate\Formatter\Hebrew;
 use PhpZmanim\Torah\MasechtaBavli;
 use PhpZmanim\Torah\Parshah;
 use PhpZmanim\Torah\YomTov;
@@ -133,6 +135,9 @@ class HebrewFormattingTest extends TestCase
 			'Pesach'            => [2026, 4,  2,  'פסח'],
 			'Chol Hamoed Pesach' => [2024, 4, 27, 'חול המועד פסח'],
 			'Purim'             => [2024, 3,  24, 'פורים'],
+			'Shushan Purim'     => [2024, 3,  25, 'שושן פורים'],
+			'Shushan Purim Katan' => [2024, 2, 24, 'שושן פורים קטן'],
+			'Purim Meshulash'   => [2025, 3,  16, 'פורים משולש'],
 			'Chanukah day 2'    => [2026, 12, 6,  'ב׳ חנוכה'],
 			'Lag BaOmer'        => [2026, 5,  5,  'ל״ג בעומר'],
 			'ordinary weekday'  => [2026, 7,  19, ''],
@@ -237,5 +242,57 @@ class HebrewFormattingTest extends TestCase
 					"{$case->name} contains non-Hebrew characters: {$hebrew}");
 			}
 		}
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| HEBREW NUMBERS ABOVE 9999
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth (HebrewNumberAbove9999Test). The number formatter is only
+	| reachable through a date, so the bare numbers are checked through reflection.
+	*/
+
+	private function hebrewNumber(int $number, array $options = []): string
+	{
+		$formatter = JewishDate::create(5786, 7, 1)->format()->hebrew($options);
+		$method = new \ReflectionMethod(Hebrew::class, 'hebrewNumber');
+
+		return $method->invoke($formatter, $number);
+	}
+
+	#[Test]
+	public function hebrewNumbersUpTo9999AreUnchanged(): void
+	{
+		$this->assertSame('ה׳ אלפים', $this->hebrewNumber(5000));
+		$this->assertSame('תשפ״ו', $this->hebrewNumber(5786));
+		$this->assertSame('ה׳ תשפ״ו', $this->hebrewNumber(5786, ['useLongHebrewYears' => true]));
+		$this->assertSame('ט׳ תתקצ״ט', $this->hebrewNumber(9999, ['useLongHebrewYears' => true]));
+	}
+
+	#[Test]
+	public function hebrewThousandsFromTenAreWrittenAsNumbers(): void
+	{
+		$this->assertSame('י׳ אלפים', $this->hebrewNumber(10000));
+		$this->assertSame('שמ״ה', $this->hebrewNumber(12345));
+		$this->assertSame('יב׳ שמ״ה', $this->hebrewNumber(12345, ['useLongHebrewYears' => true]));
+		$this->assertSame('טו׳ א׳', $this->hebrewNumber(15001, ['useLongHebrewYears' => true]));
+		$this->assertSame('תתקצט׳ תתקצ״ט', $this->hebrewNumber(999999, ['useLongHebrewYears' => true]));
+		$this->assertSame('יב שמה', $this->hebrewNumber(12345, ['useLongHebrewYears' => true, 'useGershGershayim' => false]));
+	}
+
+	#[Test]
+	public function aMillionCantBeWrittenAsAHebrewNumber(): void
+	{
+		$this->expectException(\InvalidArgumentException::class);
+		$this->hebrewNumber(1000000);
+	}
+
+	#[Test]
+	public function datesWithFiveDigitJewishYearsFormat(): void
+	{
+		$date = JewishDate::create(Carbon::createMidnightDate(6500, 1, 1));
+
+		$this->assertSame(10260, $date->getJewishYear());
+		$this->assertStringEndsWith(' ר״ס', $date->format()->hebrew()->date());
 	}
 }

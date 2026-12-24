@@ -74,6 +74,16 @@ trait Sunset
 		return $this->useElevation ? $this->getSunset() : $this->getSeaLevelSunset();
 	}
 
+	protected function nullIfAfterSunset(?Carbon $zman): Carbon|null
+	{
+		$sunset = $this->getElevationAdjustedSunset();
+		if (!is_null($zman) && !is_null($sunset) && $zman->gt($sunset)) {
+			return null;
+		}
+
+		return $zman;
+	}
+
 	protected function getSunsetBaalHatanya(): Carbon|null
 	{
 		return $this->getSunsetOffsetByDegrees(Zman::ZENITH_1_POINT_583);

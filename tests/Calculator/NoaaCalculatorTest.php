@@ -201,6 +201,18 @@ class NoaaCalculatorTest extends TestCase
 		];
 	}
 
+	public static function onlyJustReachedProvider(): array
+	{
+		$london = ['lat' => 51.5074, 'lon' => -0.1278, 'elev' => 0];
+		$arctic = ['lat' => 75.51550698948259, 'lon' => -0.9961193842273985, 'elev' => 1516.0617032522935];
+
+		return [
+			'London 16.1 alos, Sun just reaches it' => [$london, '2024-06-03', 106.1, true, 0.17183556],
+			'London 18 tzais, Sun just reaches it' => [$london, '2024-07-20', 108.0, false, 23.85934340],
+			'75.5N sunrise just after midnight' => [$arctic, '2093-04-22', 90.0, true, 0.21591651],
+		];
+	}
+
 	/*
 	|--------------------------------------------------------------------------
 	| SUNRISE / SUNSET
@@ -325,6 +337,26 @@ class NoaaCalculatorTest extends TestCase
 		$actual = NoaaCalculator::create()->getUTCSunrise(
 			Carbon::parse($date), $this->geo($location), self::ZENITH, false
 		);
+		$this->assertUtcHour($expected, $actual);
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| ZENITH ONLY JUST REACHED
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth. The estimate at solar noon says the Sun never reaches these
+	| zeniths, so the calculation has to retry from solar midnight.
+	*/
+
+	#[Test]
+	#[DataProvider('onlyJustReachedProvider')]
+	public function getUTCSunRiseSetWhenOnlyJustReached(array $location, string $date, float $zenith, bool $sunrise, float $expected): void
+	{
+		$calculator = NoaaCalculator::create();
+		$actual = $sunrise
+			? $calculator->getUTCSunrise(Carbon::parse($date), $this->geo($location), $zenith, $zenith == 90.0)
+			: $calculator->getUTCSunset(Carbon::parse($date), $this->geo($location), $zenith, $zenith == 90.0);
+
 		$this->assertUtcHour($expected, $actual);
 	}
 }

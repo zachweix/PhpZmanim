@@ -48,6 +48,11 @@ class NoaaCalculator extends AstronomicalCalculator
 	|--------------------------------------------------------------------------
 	*/
 
+	protected function isResultCacheable(): bool
+	{
+		return true;
+	}
+
 	public function getUTCSunrise(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
 	{
 		return $this->getUTCSunRiseSet($date, $geo, $zenith, $adjustForElevation, self::SUNRISE);
@@ -238,7 +243,10 @@ class NoaaCalculator extends AstronomicalCalculator
 
 	private function getUTCSunRiseSet(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation, $solarEvent): float
 	{
-		$elevation = $adjustForElevation ? $geo->getElevation() : 0;
+		$elevation = 0;
+		if ($adjustForElevation) {
+			$elevation = $solarEvent == self::SUNRISE ? $geo->getSunriseElevation() : $geo->getSunsetElevation();
+		}
 		$adjustedZenith = $this->adjustZenith($zenith, $elevation, $date);
 		$riseSet = $this->getSunRiseSetUTC($date, $geo->getLatitude(), -$geo->getLongitude(), $adjustedZenith, $solarEvent);
 
@@ -270,6 +278,13 @@ class NoaaCalculator extends AstronomicalCalculator
 		$equationOfTime = self::getEquationOfTime($tnoon);
 		$solarDeclination = self::getSunDeclination($tnoon);
 		$hourAngle = self::getSunHourAngle($latitude, $solarDeclination, $zenith, $solarEvent);
+		if (is_nan($hourAngle)) {
+			$midnight = $noonmin + ($solarEvent == self::SUNRISE ? -720 : 720);
+			$tmidnight = self::getJulianCenturiesFromJulianDay($julianDay + $midnight / 1440.0);
+			$equationOfTime = self::getEquationOfTime($tmidnight);
+			$solarDeclination = self::getSunDeclination($tmidnight);
+			$hourAngle = self::getSunHourAngle($latitude, $solarDeclination, $zenith, $solarEvent);
+		}
 		$delta = $longitude - rad2deg($hourAngle);
 		$timeDiff = 4 * $delta;
 		$timeUTC = 720 + $timeDiff - $equationOfTime;

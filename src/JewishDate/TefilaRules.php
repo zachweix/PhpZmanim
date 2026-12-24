@@ -74,7 +74,8 @@ trait TefilaRules
 					|| ((!$this->tachanunRecitedWeekAfterShavuos || $day >= 7) && ($this->tachanunRecitedWeekAfterShavuos
 							|| $day >= (!$this->inIsrael && !$this->tachanunRecited13SivanOutOfIsrael ? 14 : 13))))
 			&& !$this->isErevYomTov() && (!$this->isYomTov() || ($this->isTaanis()
-					&& ($this->tachanunRecitedPesachSheni || $yomTov !== YomTov::PESACH_SHENI)))
+					&& ($this->tachanunRecitedPesachSheni || $yomTov !== YomTov::PESACH_SHENI))
+					|| ($yomTov === YomTov::PURIM_MESHULASH && !$this->isMukafChoma))
 			&& ($this->inIsrael || $this->tachanunRecitedPesachSheni || $this->tachanunRecited15IyarOutOfIsrael
 					|| $month != JewishDate::IYAR || $day != 15)
 			&& $yomTov !== YomTov::TISHA_BEAV && !$this->isIsruChag()

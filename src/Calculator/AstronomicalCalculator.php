@@ -36,6 +36,12 @@ abstract class AstronomicalCalculator
 
 	const GEOMETRIC_ZENITH = 90.0;
 
+	const RESULT_CACHE_DATES = 3;
+
+	private bool $useResultCache = true;
+
+	private array $resultCaches = [];
+
 	/*
 	|--------------------------------------------------------------------------
 	| CONSTRUCTOR
@@ -79,6 +85,7 @@ abstract class AstronomicalCalculator
 	public function setRefraction(float $refraction): self
 	{
 		$this->refraction = $refraction;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -96,6 +103,7 @@ abstract class AstronomicalCalculator
 
 		$this->solarRadius = $solarRadius;
 		$this->useApparentSolarRadius = false;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -108,6 +116,7 @@ abstract class AstronomicalCalculator
 	public function setEarthRadius(float $earthRadius): self
 	{
 		$this->earthRadius = $earthRadius;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -120,8 +129,83 @@ abstract class AstronomicalCalculator
 	public function setUseApparentSolarRadius(bool $useApparentSolarRadius): self
 	{
 		$this->useApparentSolarRadius = $useApparentSolarRadius;
+		$this->clearResultCache();
 
 		return $this;
+	}
+
+	public function getUseResultCache(): bool
+	{
+		return $this->useResultCache;
+	}
+
+	public function setUseResultCache(bool $useResultCache): self
+	{
+		$this->useResultCache = $useResultCache;
+		$this->clearResultCache();
+
+		return $this;
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| RESULT CACHE
+	|--------------------------------------------------------------------------
+	*/
+
+	protected function isResultCacheable(): bool
+	{
+		return false;
+	}
+
+	protected function clearResultCache(): void
+	{
+		$this->resultCaches = [];
+	}
+
+	public function getCachedUTCSunrise(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
+	{
+		return $this->getCachedResult('sunrise', $date, $geo, $zenith, $adjustForElevation,
+			fn () => $this->getUTCSunrise($date, $geo, $zenith, $adjustForElevation));
+	}
+
+	public function getCachedUTCSunset(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
+	{
+		return $this->getCachedResult('sunset', $date, $geo, $zenith, $adjustForElevation,
+			fn () => $this->getUTCSunset($date, $geo, $zenith, $adjustForElevation));
+	}
+
+	public function getCachedUTCNoon(Carbon $date, GeoLocation $geo): float
+	{
+		return $this->getCachedResult('noon', $date, $geo, 0, false, fn () => $this->getUTCNoon($date, $geo));
+	}
+
+	public function getCachedUTCMidnight(Carbon $date, GeoLocation $geo): float
+	{
+		return $this->getCachedResult('midnight', $date, $geo, 0, false, fn () => $this->getUTCMidnight($date, $geo));
+	}
+
+	private function getCachedResult(string $event, Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation, callable $calculate): float
+	{
+		if (!$this->useResultCache || !$this->isResultCacheable()) {
+			return $calculate();
+		}
+
+		$dateKey = $date->format('Y-m-d');
+		if (!isset($this->resultCaches[$dateKey])) {
+			$this->resultCaches = [$dateKey => []] + array_slice($this->resultCaches, 0, self::RESULT_CACHE_DATES - 1, true);
+		}
+
+		$key = $event . ($adjustForElevation ? '1' : '0') . pack('e6',
+			$geo->getLatitude(),
+			$geo->getLongitude(),
+			$geo->getElevation(),
+			$geo->getHorizonElevationAtSunrise(),
+			$geo->getHorizonElevationAtSunset(),
+			$zenith
+		);
+
+		return $this->resultCaches[$dateKey][$key] ??= $calculate();
 	}
 
 	/*
@@ -186,7 +270,14 @@ abstract class AstronomicalCalculator
 
 	public function equals(AstronomicalCalculator $calculator): bool
 	{
-		return $this == $calculator;
+		$self = clone $this;
+		$self->clearResultCache();
+		$self->useResultCache = true;
+		$other = clone $calculator;
+		$other->clearResultCache();
+		$other->useResultCache = true;
+
+		return $self == $other;
 	}
 
 	/*

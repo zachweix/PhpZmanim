@@ -84,6 +84,10 @@ class JewishDate
 	const CHALAKIM_PER_DAY = 25920;
 	const CHALAKIM_PER_MONTH = 765433;
 	const CHALAKIM_MOLAD_TOHU = 31524;
+	const MONTH_EXCESS_CHALAKIM = 13753;
+	const SHIFT_M = 1887378;
+	const SHIFT_D = 2933804;
+	const ABS_DATE_OF_EPOCH_DAY_0 = 719163;
 
 	const CHASERIM = 0;
 	const KESIDRAN = 1;
@@ -286,7 +290,7 @@ class JewishDate
 		$this->gregorianAbsDate = $absDate;
 		$this->absDateToGregorian();
 		$this->absDateToJewish();
-		$this->dayOfWeek = abs($absDate % 7) + 1;
+		$this->dayOfWeek = (($absDate % 7) + 7) % 7 + 1;
 
 		return $this;
 	}

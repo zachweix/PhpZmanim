@@ -47,6 +47,9 @@ trait DafYomi
 		19, 85, 72, 47, 40, 47, 54, 48, 44, 37, 34, 44, 9, 57, 37, 19, 13,
 	];
 
+	private static array $yerushalmiCycleStarts = [];
+	private static array $yerushalmiSpecialDays = [];
+
 	/**
 	 * The Daf Yomi Bavli page for this date. The first cycle started September 11, 1923.
 	 */
@@ -115,13 +118,18 @@ trait DafYomi
 			throw new \InvalidArgumentException($requested->toDateString() . ' is prior to organized Daf Yomi Yerushalmi cycles that started on February 2, 1980');
 		}
 
-		$prevCycle = $startDay->copy();
-		$nextCycle = self::getYerushalmiNextCycleStart($prevCycle);
-
-		while (!$requested->lt($nextCycle)) {
-			$prevCycle = $nextCycle->copy();
-			$nextCycle = self::getYerushalmiNextCycleStart($prevCycle);
+		if (self::$yerushalmiCycleStarts === []) {
+			self::$yerushalmiCycleStarts[] = $startDay;
 		}
+		while (!$requested->lt(end(self::$yerushalmiCycleStarts))) {
+			self::$yerushalmiCycleStarts[] = self::getYerushalmiNextCycleStart(end(self::$yerushalmiCycleStarts));
+		}
+
+		$cycle = count(self::$yerushalmiCycleStarts) - 1;
+		while ($requested->lt(self::$yerushalmiCycleStarts[$cycle])) {
+			$cycle--;
+		}
+		$prevCycle = self::$yerushalmiCycleStarts[$cycle]->copy();
 
 		$total = self::daysBetween($prevCycle, $requested) - self::getYerushalmiNumOfSpecialDays($prevCycle, $requested);
 
@@ -162,7 +170,7 @@ trait DafYomi
 	}
 
 	/**
-	 * The number of "special days" (Yom Kippur, Tisha B'Av) after $start and on or before $end.
+	 * The number of "special days" (Yom Kippur, Tisha B'Av) on or after $start and on or before $end.
 	 */
 	private static function getYerushalmiNumOfSpecialDays(Carbon $start, Carbon $end): int
 	{
@@ -171,16 +179,12 @@ trait DafYomi
 
 		$specialDays = 0;
 		for ($year = $startYear; $year <= $endYear; $year++) {
-			$yomKippur = new JewishDate($year, JewishDate::TISHREI, 10);
-			$tishaBeav = new JewishDate($year, JewishDate::AV, 9);
-			if ($tishaBeav->getDayOfWeek() == 7) { // Tisha B'Av nidcheh — pushed to Sunday
-				$tishaBeav->addDays(1);
-			}
+			[$yomKippur, $tishaBeav] = self::getYerushalmiSpecialDaysOfYear($year);
 
-			if (self::yerushalmiIsBetween($start, self::toUtcMidnight($yomKippur), $end)) {
+			if (self::yerushalmiIsBetween($start, $yomKippur, $end)) {
 				$specialDays++;
 			}
-			if (self::yerushalmiIsBetween($start, self::toUtcMidnight($tishaBeav), $end)) {
+			if (self::yerushalmiIsBetween($start, $tishaBeav, $end)) {
 				$specialDays++;
 			}
 		}
@@ -188,9 +192,24 @@ trait DafYomi
 		return $specialDays;
 	}
 
+	private static function getYerushalmiSpecialDaysOfYear(int $year): array
+	{
+		if (!isset(self::$yerushalmiSpecialDays[$year])) {
+			$yomKippur = new JewishDate($year, JewishDate::TISHREI, 10);
+			$tishaBeav = new JewishDate($year, JewishDate::AV, 9);
+			if ($tishaBeav->getDayOfWeek() == 7) { // Tisha B'Av nidcheh — pushed to Sunday
+				$tishaBeav->addDays(1);
+			}
+
+			self::$yerushalmiSpecialDays[$year] = [self::toUtcMidnight($yomKippur), self::toUtcMidnight($tishaBeav)];
+		}
+
+		return self::$yerushalmiSpecialDays[$year];
+	}
+
 	private static function yerushalmiIsBetween(Carbon $start, Carbon $date, Carbon $end): bool
 	{
-		return $start->lt($date) && $end->gte($date); // after start, on or before end
+		return $date->gte($start) && $end->gte($date);
 	}
 
 	private static function toUtcMidnight(JewishDate $date): Carbon

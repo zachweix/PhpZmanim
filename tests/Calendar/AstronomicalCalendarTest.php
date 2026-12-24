@@ -26,6 +26,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PhpZmanim\Calculator\AstronomicalCalculator;
 use PhpZmanim\Calculator\NoaaCalculator;
+use PhpZmanim\Calculator\MeeusCalculator;
+use PhpZmanim\Calculator\SPACalculator;
 use PhpZmanim\Calculator\SunTimesCalculator;
 use PhpZmanim\Zman;
 
@@ -307,5 +309,48 @@ class AstronomicalCalendarTest extends TestCase
 
 		$c = $this->cal(2017, 10, 17, self::JLM);
 		$this->assertFalse($a->equals($c));
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| DATE ADJUSTMENTS NEAR THE DATE LINE AND THE POLES
+	|--------------------------------------------------------------------------
+	| KosherJava ground truth: one case for each date adjustment KosherJava makes when
+	| turning a UTC time of day into an instant.
+	*/
+
+	#[Test]
+	public function polarSunriseNearTheDateLineIsOnItsOwnDate(): void
+	{
+		foreach ([new NoaaCalculator(), new MeeusCalculator(), new SPACalculator()] as $calculator) {
+			$zman = Zman::create(2021, 1, 10, 68.88, -179.37, 0, 'Asia/Anadyr', $calculator);
+			$sunrise = $zman->getSeaLevelSunrise();
+			$sunset = $zman->getSeaLevelSunset();
+
+			$this->assertSame('2021-01-10', $sunrise->format('Y-m-d'), $calculator::class);
+			$this->assertTrue($sunrise->lt($sunset), $calculator::class);
+		}
+	}
+
+	public static function dateAdjustmentProvider(): array
+	{
+		return [
+			'sunrise after 18:00 moves back a day' => [-70, 35.235, '+02:00', [2021, 1, 25], 'getSeaLevelSunrise', 1611527037358],
+			'sunset before 06:00 moves forward a day' => [-70, -179.37, '-12:00', [2021, 1, 23], 'getSeaLevelSunset', 1611488915349],
+			'sunset after 30:00 moves back a day' => [68.88, 179, '+12:00', [2021, 12, 2], 'getSeaLevelSunset', 1638403159563],
+			'midnight before 12:00 moves forward a day' => [-70, -179.37, '-12:00', [2021, 1, 1], 'getSolarMidnight', 1609588897446],
+			'noon before 00:00 moves forward a day' => [-70, -179.37, '-12:00', [2021, 1, 1], 'getSunTransit', 1609545683526],
+			'noon after 24:00 moves back a day' => [-70, 179, '+12:00', [2021, 9, 14], 'getSunTransit', 1631577581205],
+		];
+	}
+
+	#[Test]
+	#[DataProvider('dateAdjustmentProvider')]
+	public function eventsAreMovedToTheirOwnDate(float $latitude, float $longitude, string $timezone, array $date, string $method, int $expectedMillis): void
+	{
+		$actual = Zman::create($date[0], $date[1], $date[2], $latitude, $longitude, 0, $timezone)->$method();
+
+		$this->assertNotNull($actual);
+		$this->assertEqualsWithDelta($expectedMillis / 1000, $actual->getPreciseTimestamp() / 1e6, 1);
 	}
 }

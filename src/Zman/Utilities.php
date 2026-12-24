@@ -39,12 +39,12 @@ trait Utilities
 {
 	protected function getUTCSunrise(float $zenith, bool $adjustForElevation = true): float
 	{
-		return $this->astronomicalCalculator->getUTCSunrise($this->getAdjustedDate(), $this->geoLocation, $zenith, $adjustForElevation);
+		return $this->astronomicalCalculator->getCachedUTCSunrise($this->getAdjustedDate(), $this->geoLocation, $zenith, $adjustForElevation);
 	}
 
 	protected function getUTCSunset(float $zenith, bool $adjustForElevation = true): float
 	{
-		return $this->astronomicalCalculator->getUTCSunset($this->getAdjustedDate(), $this->geoLocation, $zenith, $adjustForElevation);
+		return $this->astronomicalCalculator->getCachedUTCSunset($this->getAdjustedDate(), $this->geoLocation, $zenith, $adjustForElevation);
 	}
 
 	protected function toAdjustedCarbon(float $time, int $solarEvent): Carbon|null
@@ -59,7 +59,9 @@ trait Utilities
 		// A date transition may have occurred: the event actually falls on the day before or after the target date.
 		$dayOffset = match (true) {
 			$solarEvent === Zman::SUNRISE  && $localTimeHours > 18 => -1,
+			$solarEvent === Zman::SUNRISE  && $localTimeHours <= -6 => 1,
 			$solarEvent === Zman::SUNSET   && $localTimeHours < 6  => 1,
+			$solarEvent === Zman::SUNSET   && $localTimeHours >= 30 => -1,
 			$solarEvent === Zman::MIDNIGHT && $localTimeHours < 12 => 1,
 			$solarEvent === Zman::NOON     && $localTimeHours < 0  => 1,
 			$solarEvent === Zman::NOON     && $localTimeHours > 24 => -1,

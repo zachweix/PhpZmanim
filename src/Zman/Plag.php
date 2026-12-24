@@ -52,6 +52,16 @@ trait Plag
 		return $this->getPlagHamincha($this->getElevationAdjustedSunrise(), $this->getElevationAdjustedSunset(), true);
 	}
 
+	protected function getPlagHaminchaGRAIfBeforePlagHaminchaGRA(?Carbon $zman): Carbon|null
+	{
+		$plagHamincha = $this->getPlagHaminchaGRA();
+		if (!is_null($zman) && !is_null($plagHamincha) && $zman->lt($plagHamincha)) {
+			return $plagHamincha;
+		}
+
+		return $zman;
+	}
+
 	// The following are from ComprehensiveZmanimCalendar
 
 	public function getPlagHamincha60Minutes(): Carbon|null
@@ -175,7 +185,7 @@ trait Plag
 			return null;
 		}
 
-		return $this->getTimeOffset($this->getTzaisGeonim3Point8Degrees(), -$shaahZmanis * 1.25);
+		return $this->nullIfAfterSunset($this->getTimeOffset($this->getTzaisGeonim3Point8Degrees(), -$shaahZmanis * 1.25));
 	}
 
 	public function getPlagHaminchaGRAFixedLocalChatzosToSunset(): Carbon|null

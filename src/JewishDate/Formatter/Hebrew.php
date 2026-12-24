@@ -134,16 +134,17 @@ class Hebrew extends LanguageFormatter
 	}
 
 	/**
-	 * Render a number (0-9999) as a Hebrew numeral, e.g. 5771 => תשע״א. Uses gershayim
-	 * marks, short years (no thousands prefix) and non-final-form letters.
+	 * Render a number (0-999,999) as a Hebrew numeral, e.g. 5771 => תשע״א. The useGershGershayim,
+	 * useLongHebrewYears and useFinalFormLetters options control gershayim marks, the thousands
+	 * prefix and final-form letters.
 	 */
 	private function hebrewNumber(int $number): string
 	{
 		if ($number < 0) {
 			throw new \InvalidArgumentException("negative numbers can't be formatted");
 		}
-		if ($number > 9999) {
-			throw new \InvalidArgumentException("numbers > 9999 can't be formatted");
+		if ($number > 999999) {
+			throw new \InvalidArgumentException("numbers > 999,999 can't be formatted");
 		}
 
 		$alafim = "אלפים";
@@ -167,14 +168,14 @@ class Hebrew extends LanguageFormatter
 		$formatted = "";
 
 		if ($number % 1000 == 0) {
-			$formatted = $jOnes[$thousands];
+			$formatted = self::formatThousands($thousands, $jHundreds, $jTens, $jOnes, $tavTaz);
 			if ($useGershGershayim) {
 				$formatted .= self::GERESH;
 			}
 
 			return $formatted . " " . $alafim;
 		} elseif ($this->options['useLongHebrewYears'] && $number >= 1000) {
-			$formatted = $jOnes[$thousands];
+			$formatted = self::formatThousands($thousands, $jHundreds, $jTens, $jOnes, $tavTaz);
 			if ($useGershGershayim) {
 				$formatted .= self::GERESH;
 			}
@@ -211,5 +212,19 @@ class Hebrew extends LanguageFormatter
 		}
 
 		return $formatted;
+	}
+
+	private static function formatThousands(int $thousands, array $jHundreds, array $jTens, array $jOnes, array $tavTaz): string
+	{
+		$formatted = $jHundreds[intdiv($thousands, 100)];
+		$rest = $thousands % 100;
+		if ($rest == 15) {
+			return $formatted . $tavTaz[0];
+		}
+		if ($rest == 16) {
+			return $formatted . $tavTaz[1];
+		}
+
+		return $formatted . $jTens[intdiv($rest, 10)] . $jOnes[$rest % 10];
 	}
 }

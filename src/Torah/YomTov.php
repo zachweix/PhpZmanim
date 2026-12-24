@@ -62,6 +62,7 @@ enum YomTov: int implements Nameable
 	case ISRU_CHAG = 35;
 	case YOM_KIPPUR_KATAN = 36;
 	case BEHAB = 37;
+	case PURIM_MESHULASH = 38;
 
 	/**
 	 * The Hebrew name of the holiday.
@@ -95,7 +96,7 @@ enum YomTov: int implements Nameable
 			self::TU_BESHVAT => "ט״ו בשבט",
 			self::FAST_OF_ESTHER => "תענית אסתר",
 			self::PURIM => "פורים",
-			self::SHUSHAN_PURIM => "פורים שושן",
+			self::SHUSHAN_PURIM => "שושן פורים",
 			self::PURIM_KATAN => "פורים קטן",
 			self::ROSH_CHODESH => "ראש חודש",
 			self::YOM_HASHOAH => "יום השואה",
@@ -103,10 +104,11 @@ enum YomTov: int implements Nameable
 			self::YOM_HAATZMAUT => "יום העצמאות",
 			self::YOM_YERUSHALAYIM => "יום ירושלים",
 			self::LAG_BAOMER => "ל״ג בעומר",
-			self::SHUSHAN_PURIM_KATAN => "פורים שושן קטן",
+			self::SHUSHAN_PURIM_KATAN => "שושן פורים קטן",
 			self::ISRU_CHAG => "אסרו חג",
 			self::YOM_KIPPUR_KATAN => "יום כיפור קטן",
 			self::BEHAB => "בה״ב",
+			self::PURIM_MESHULASH => "פורים משולש",
 		};
 	}
 
@@ -154,6 +156,7 @@ enum YomTov: int implements Nameable
 			self::ISRU_CHAG => "Isru Chag",
 			self::YOM_KIPPUR_KATAN => "Yom Kippur Katan",
 			self::BEHAB => "BeHaB",
+			self::PURIM_MESHULASH => "Purim Meshulash",
 		};
 	}
 }

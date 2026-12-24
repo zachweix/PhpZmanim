@@ -58,7 +58,12 @@ trait Manipulation
 			return $this->addDays(-$amount);
 		}
 
-		return $this->setGregorianAbsDate($this->gregorianAbsDate - $amount);
+		$absDate = $this->gregorianAbsDate - $amount;
+		if ($absDate <= 0) {
+			throw new \InvalidArgumentException('Dates in the BC era are not supported');
+		}
+
+		return $this->setGregorianAbsDate($absDate);
 	}
 
 	public function addMonthsJewish(int $amount): self

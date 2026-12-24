@@ -42,6 +42,19 @@ class SPACalculator extends AstronomicalCalculator
 	const NOON = 2;
 	const MIDNIGHT = 3;
 
+	const INTERPOLATION_NODES = 5;
+	const INTERPOLATION_WINDOWS = 4;
+	const GUARD_MIN_SLOPE = 0.02;
+	const GUARD_TOLERANCE_MINUTES = 0.5 / 60000.0;
+	const MAX_ZENITH_RESIDUAL = 1e-4;
+	const GRAZING_MIN_SLOPE = 0.02;
+	const TIME_TOLERANCE = 1.0 / 3600.0 / 1000.0;
+	const ROUNDING_ERROR = 1e-8;
+
+	private ?array $lastNoonSolution = null;
+
+	private array $seriesWindows = [];
+
 	/*
 	|--------------------------------------------------------------------------
 	| CONSTRUCTOR
@@ -71,6 +84,7 @@ class SPACalculator extends AstronomicalCalculator
 	public function setApplyDeltaT(bool $applyDeltaT): self
 	{
 		$this->applyDeltaT = $applyDeltaT;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -83,6 +97,7 @@ class SPACalculator extends AstronomicalCalculator
 	public function setDeltaTOverride(?float $deltaTOverride): self
 	{
 		$this->deltaTOverride = $deltaTOverride;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -95,6 +110,7 @@ class SPACalculator extends AstronomicalCalculator
 	public function setPressure(float $pressure): self
 	{
 		$this->pressure = $pressure;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -107,6 +123,7 @@ class SPACalculator extends AstronomicalCalculator
 	public function setTemperature(float $temperature): self
 	{
 		$this->temperature = $temperature;
+		$this->clearResultCache();
 
 		return $this;
 	}
@@ -116,6 +133,18 @@ class SPACalculator extends AstronomicalCalculator
 	| FUNCTIONS
 	|--------------------------------------------------------------------------
 	*/
+
+	protected function isResultCacheable(): bool
+	{
+		return true;
+	}
+
+	protected function clearResultCache(): void
+	{
+		parent::clearResultCache();
+		$this->lastNoonSolution = null;
+		$this->seriesWindows = [];
+	}
 
 	public function getUTCSunrise(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation): float
 	{
@@ -221,37 +250,78 @@ class SPACalculator extends AstronomicalCalculator
 
 	private static function nutation(float $jce): array
 	{
-		$t = $jce;
-		$omega = 125.04452 - 1934.136261 * $t + 0.0020708 * $t * $t + $t * $t * $t / 450000.0;
-		$lSun = 280.4665 + 36000.7698 * $t;
-		$lMoon = 218.3165 + 481267.8813 * $t;
-		$deltaPsiArcsec = -17.20 * sin(deg2rad($omega)) - 1.32 * sin(deg2rad(2 * $lSun))
-				- 0.23 * sin(deg2rad(2 * $lMoon)) + 0.21 * sin(deg2rad(2 * $omega));
-		$deltaEpsArcsec = 9.20 * cos(deg2rad($omega)) + 0.57 * cos(deg2rad(2 * $lSun))
-				+ 0.10 * cos(deg2rad(2 * $lMoon)) - 0.09 * cos(deg2rad(2 * $omega));
-		return [$deltaPsiArcsec / 3600.0, $deltaEpsArcsec / 3600.0];
+		$x = [];
+		foreach (self::NUTATION_COEFFS as $coeffs) {
+			$x[] = self::polynomial($jce, ...$coeffs);
+		}
+
+		$deltaPsi = 0.0;
+		$deltaEpsilon = 0.0;
+		foreach (self::TERMS_PE as $i => $termsPe) {
+			$sum = 0.0;
+			foreach ($x as $j => $xj) {
+				$sum = $xj * self::TERMS_Y[$i][$j] + $sum;
+			}
+			$xjYtermSum = deg2rad($sum);
+			$deltaPsi = ($termsPe[1] * $jce + $termsPe[0]) * sin($xjYtermSum) + $deltaPsi;
+			$deltaEpsilon = ($termsPe[3] * $jce + $termsPe[2]) * cos($xjYtermSum) + $deltaEpsilon;
+		}
+
+		return [$deltaPsi / 36000000, $deltaEpsilon / 36000000];
+	}
+
+	private static function polynomial(float $x, float ...$coeffs): float
+	{
+		$n = count($coeffs) - 1;
+		$sum = $coeffs[$n];
+		for ($i = $n - 1; $i >= 0; $i--) {
+			$sum = $x * $sum + $coeffs[$i];
+		}
+
+		return $sum;
 	}
 
 	private static function estimateDeltaT(float $julianDay): float
 	{
-		$year = 2000.0 + ($julianDay - self::JULIAN_DAY_JAN_1_2000) / 365.25;
+		$epochDay = (int) floor($julianDay - 2440587.5);
+		$date = new \DateTimeImmutable('@' . ($epochDay * 86400));
 
-		if ($year >= 2005 && $year < 2050) {
-			$t = $year - 2000;
-			return 62.92 + 0.32217 * $t + 0.005589 * $t * $t;
-		} else if ($year >= 1986 && $year < 2005) {
-			$t = $year - 2000;
-			return 63.86 + 0.3345 * $t - 0.060374 * $t * $t + 0.0017275 * $t * $t * $t
-					+ 0.000651814 * pow($t, 4) + 0.00002373599 * pow($t, 5);
-		} else if ($year >= 1961 && $year < 1986) {
-			$t = $year - 1975;
-			return 45.45 + 1.067 * $t - $t * $t / 260.0 - $t * $t * $t / 718.0;
-		} else if ($year >= 2050 && $year < 2150) {
-			return -20 + 32 * pow(($year - 1820) / 100.0, 2) - 0.5628 * (2150 - $year);
-		} else {
-			$u = ($year - 1820) / 100.0;
-			return -20 + 32 * $u * $u;
+		return self::estimateDeltaTForYear((int) $date->format('Y') + ((int) $date->format('n') - 0.5) / 12);
+	}
+
+	private static function estimateDeltaTForYear(float $year): float
+	{
+		if ($year < -500) {
+			return self::polynomial(($year - 1820) / 100.0, -20, 0, 32);
+		} else if ($year < 500) {
+			return self::polynomial($year / 100.0, 10583.6, -1014.41, 33.78311, -5.952053, -0.1798452, 0.022174192, 0.0090316521);
+		} else if ($year < 1600) {
+			return self::polynomial(($year - 1000) / 100.0, 1574.2, -556.01, 71.23472, 0.319781, -0.8503463, -0.005050998, 0.0083572073);
+		} else if ($year < 1700) {
+			return self::polynomial($year - 1600, 120, -0.9808, -0.01532, 1.0 / 7129);
+		} else if ($year < 1800) {
+			return self::polynomial($year - 1700, 8.83, 0.1603, -0.0059285, 0.00013336, -1.0 / 1174000);
+		} else if ($year < 1860) {
+			return self::polynomial($year - 1800, 13.72, -0.332447, 0.0068612, 0.0041116, -0.00037436, 0.0000121272, -0.0000001699, 0.000000000875);
+		} else if ($year < 1900) {
+			return self::polynomial($year - 1860, 7.62, 0.5737, -0.251754, 0.01680668, -0.0004473624, 1.0 / 233174);
+		} else if ($year < 1920) {
+			return self::polynomial($year - 1900, -2.79, 1.494119, -0.0598939, 0.0061966, -0.000197);
+		} else if ($year < 1941) {
+			return self::polynomial($year - 1920, 21.20, 0.84493, -0.076100, 0.0020936);
+		} else if ($year < 1961) {
+			return self::polynomial($year - 1950, 29.07, 0.407, -1.0 / 233, 1.0 / 2547);
+		} else if ($year < 1986) {
+			return self::polynomial($year - 1975, 45.45, 1.067, -1.0 / 260, -1.0 / 718);
+		} else if ($year < 2005) {
+			return self::polynomial($year - 2000, 63.86, 0.3345, -0.060374, 0.0017275, 0.000651814, 0.00002373599);
+		} else if ($year < 2015) {
+			return self::polynomial($year - 2005, 64.69, 0.2930);
+		} else if ($year < 2026.5) {
+			return self::polynomial($year - 2015, 67.62, 0.2930, 0.08753166427153103, -0.020049795884351372, 0.0009758496126416308);
 		}
+
+		return self::polynomial($year - 2026.5, 69.14, 0.28805287963416737, 0.0057380400318460655);
 	}
 
 	private static function sumSeries(array $series, float $tau): float
@@ -277,8 +347,14 @@ class SPACalculator extends AstronomicalCalculator
 
 	private function getUTCSunRiseSet(Carbon $date, GeoLocation $geo, float $zenith, bool $adjustForElevation, $solarEvent): float
 	{
-		$elevation = $adjustForElevation ? $geo->getElevation() : 0;
+		$elevation = 0;
+		if ($adjustForElevation) {
+			$elevation = $solarEvent == self::SUNRISE ? $geo->getSunriseElevation() : $geo->getSunsetElevation();
+		}
 		$adjustedZenith = $this->adjustZenith($zenith, $elevation, $date);
+		if (!is_finite($adjustedZenith)) {
+			return NAN;
+		}
 		$riseSet = $this->solveRiseSet($date, $geo, $adjustedZenith, $solarEvent);
 		if (is_nan($riseSet)) {
 			return NAN;
@@ -287,42 +363,209 @@ class SPACalculator extends AstronomicalCalculator
 		return fmod(fmod($riseSet, 24) + 24, 24);
 	}
 
+	private function getNoonSolution(float $jdDay, float $lonWest): array
+	{
+		$cached = $this->lastNoonSolution;
+		if (!is_null($cached) && $cached['jdDay'] == $jdDay && $cached['lonWest'] == $lonWest
+			&& $cached['applyDeltaT'] === $this->applyDeltaT && $cached['deltaTOverride'] === $this->deltaTOverride) {
+			return $cached;
+		}
+
+		$noonMin = $this->solveNoonMidnight($jdDay, $lonWest, self::NOON);
+
+		return $this->lastNoonSolution = [
+			'jdDay' => $jdDay,
+			'lonWest' => $lonWest,
+			'applyDeltaT' => $this->applyDeltaT,
+			'deltaTOverride' => $this->deltaTOverride,
+			'declNoon' => $this->solarCoords($jdDay + $noonMin / 1440.0)[1],
+			'eot' => $this->equationOfTime($jdDay + $noonMin / 1440.0),
+		];
+	}
+
 	private function solveRiseSet(Carbon $date, GeoLocation $geo, float $adjustedZenith, $solarEvent): float
 	{
 		$jdDay = self::getJulianDay($date);
 		$lonWest = -$geo->getLongitude();
 		$lat = $geo->getLatitude();
+		$longitude = $geo->getLongitude();
 		$elevation = $geo->getElevation();
 
-		$noonMin = $this->solveNoonMidnight($jdDay, $lonWest, self::NOON);
-		$noonCoords = $this->solarCoords($jdDay + $noonMin / 1440.0);
-		$declNoon = $noonCoords[1];
-		$eot = $this->equationOfTime($jdDay + $noonMin / 1440.0);
-		$cosH0 = (cos(deg2rad($adjustedZenith)) - sin(deg2rad($lat)) * sin(deg2rad($declNoon)))
-				/ (cos(deg2rad($lat)) * cos(deg2rad($declNoon)));
+		$noon = $this->getNoonSolution($jdDay, $lonWest);
+		$declNoon = $noon['declNoon'];
+		$eot = $noon['eot'];
+		$cosH0 = fdiv(cos(deg2rad($adjustedZenith)) - sin(deg2rad($lat)) * sin(deg2rad($declNoon)),
+				cos(deg2rad($lat)) * cos(deg2rad($declNoon)));
 		if ($cosH0 < -1.0 || $cosH0 > 1.0) {
-			return NAN;
+			return $this->bracketRiseSet($jdDay, $lat, $longitude, $elevation, $adjustedZenith, $solarEvent);
 		}
 		$h0 = rad2deg(acos($cosH0));
 		$signed = ($solarEvent == self::SUNRISE) ? $h0 : -$h0;
 		$guess = 720 + 4 * ($lonWest - $signed) - $eot;
 
+		$stats = [0.0, 0.0];
+		$ti = $this->secant($jdDay, $lat, $longitude, $elevation, $adjustedZenith, $guess, true, $stats);
+		if (self::isInRiseSetWindow($ti, $longitude, $solarEvent)
+			&& $this->isInterpolatedSolutionAcceptable($ti, $stats, $jdDay, $lat, $longitude, $elevation, $adjustedZenith)) {
+			return $ti;
+		}
+
 		$t0 = $guess;
 		$t1 = $guess + 0.5;
-		$f0 = $this->topocentricTrueZenith($jdDay + $t0 / 1440.0, $lat, $geo->getLongitude(), $elevation) - $adjustedZenith;
-		$f1 = $this->topocentricTrueZenith($jdDay + $t1 / 1440.0, $lat, $geo->getLongitude(), $elevation) - $adjustedZenith;
+		$f0 = $this->topocentricTrueZenith($jdDay + $t0 / 1440.0, $lat, $longitude, $elevation) - $adjustedZenith;
+		$f1 = $this->topocentricTrueZenith($jdDay + $t1 / 1440.0, $lat, $longitude, $elevation) - $adjustedZenith;
+		$minSlope = abs(fdiv($f1 - $f0, $t1 - $t0));
 		for ($i = 0; $i < 12 && abs($f1) > 1e-9; $i++) {
 			$denom = ($f1 - $f0);
 			if ($denom == 0) {
 				break;
 			}
-			$t2 = $t1 - $f1 * ($t1 - $t0) / $denom;
+			$minSlope = min($minSlope, abs(fdiv($denom, $t1 - $t0)));
+			$t2 = $t1 - fdiv($f1 * ($t1 - $t0), $denom);
 			$t0 = $t1;
 			$f0 = $f1;
 			$t1 = $t2;
-			$f1 = $this->topocentricTrueZenith($jdDay + $t1 / 1440.0, $lat, $geo->getLongitude(), $elevation) - $adjustedZenith;
+			$f1 = $this->topocentricTrueZenith($jdDay + $t1 / 1440.0, $lat, $longitude, $elevation) - $adjustedZenith;
 		}
+		if (self::isInRiseSetWindow($t1, $longitude, $solarEvent) && abs($f1) <= self::MAX_ZENITH_RESIDUAL && $minSlope >= self::GRAZING_MIN_SLOPE) {
+			return $t1;
+		}
+
+		return $this->bracketRiseSet($jdDay, $lat, $longitude, $elevation, $adjustedZenith, $solarEvent);
+	}
+
+	private function isInterpolatedSolutionAcceptable(float $t, array $stats, float $jdDay, float $lat, float $longitude, float $elevation, float $adjustedZenith): bool
+	{
+		if (is_nan($t) || is_infinite($t) || !($stats[0] >= self::GUARD_MIN_SLOPE)) {
+			return false;
+		}
+		$exactResidual = $this->topocentricTrueZenith($jdDay + $t / 1440.0, $lat, $longitude, $elevation, false) - $adjustedZenith;
+
+		return abs(fdiv($exactResidual, $stats[1])) <= self::GUARD_TOLERANCE_MINUTES;
+	}
+
+	private function secant(float $jdDay, float $lat, float $longitude, float $elevation, float $adjustedZenith, float $guess, bool $interpolate, ?array &$stats): float
+	{
+		$t0 = $guess;
+		$t1 = $guess + 0.5;
+		$f0 = $this->topocentricTrueZenith($jdDay + $t0 / 1440.0, $lat, $longitude, $elevation, $interpolate) - $adjustedZenith;
+		$f1 = $this->topocentricTrueZenith($jdDay + $t1 / 1440.0, $lat, $longitude, $elevation, $interpolate) - $adjustedZenith;
+		$minSlope = PHP_FLOAT_MAX;
+		$lastSlope = fdiv($f1 - $f0, $t1 - $t0);
+		for ($i = 0; $i < 12 && abs($f1) > 1e-9; $i++) {
+			$denom = ($f1 - $f0);
+			if ($denom == 0) {
+				break;
+			}
+			$lastSlope = fdiv($denom, $t1 - $t0);
+			$minSlope = min($minSlope, abs($lastSlope));
+			$t2 = $t1 - fdiv($f1 * ($t1 - $t0), $denom);
+			$t0 = $t1;
+			$f0 = $f1;
+			$t1 = $t2;
+			$f1 = $this->topocentricTrueZenith($jdDay + $t1 / 1440.0, $lat, $longitude, $elevation, $interpolate) - $adjustedZenith;
+		}
+		if (!is_null($stats)) {
+			$stats[0] = abs($f1) > 1e-6 ? 0 : min($minSlope, abs($lastSlope));
+			$stats[1] = $lastSlope;
+		}
+
 		return $t1;
+	}
+
+	private static function getRiseSetWindowMinutes(float $longitude, $solarEvent): array
+	{
+		$startHours = ($solarEvent == self::SUNRISE ? -6.0 : 6.0) - $longitude / 15.0;
+
+		return [$startHours * 60.0, ($startHours + 24.0) * 60.0];
+	}
+
+	private static function isInRiseSetWindow(float $t, float $longitude, $solarEvent): bool
+	{
+		[$start, $end] = self::getRiseSetWindowMinutes($longitude, $solarEvent);
+
+		return $solarEvent == self::SUNRISE ? $t > $start && $t <= $end : $t >= $start && $t < $end;
+	}
+
+	private function bracketRiseSet(float $jdDay, float $latitude, float $longitude, float $elevation, float $adjustedZenith, $solarEvent): float
+	{
+		$window = self::getRiseSetWindowMinutes($longitude, $solarEvent);
+		$startHours = $window[0] / 60.0;
+		$hours = ($window[1] - $window[0]) / 60.0;
+		$direction = $solarEvent == self::SUNRISE ? 1.0 : -1.0;
+		$horizon = sin(deg2rad(90.0 - $adjustedZenith));
+		$curvature = 0.1 * abs(cos(deg2rad($latitude))) + 0.0001;
+		$f = fn (float $t): float => $direction
+				* (sin(deg2rad($this->topocentric($jdDay + ($startHours + $t) / 24.0, $latitude, $longitude, $elevation)[0])) - $horizon);
+
+		$b = $f($hours);
+		$crossing = $this->findCrossing($f, $curvature, 0.0, $hours, $f(0.0), $b);
+		if (is_nan($crossing) && $b == 0.0) {
+			if ($f(max(0.0, $hours - self::TIME_TOLERANCE)) < 0.0 && $f($hours + self::TIME_TOLERANCE) > 0.0) {
+				$crossing = $hours;
+			}
+		}
+
+		return is_nan($crossing) ? NAN : ($startHours + $crossing) * 60.0;
+	}
+
+	private function findCrossing(callable $f, float $curvature, float $start, float $end, float $a, float $b): float
+	{
+		if (is_nan($a) || is_nan($b)) {
+			return NAN;
+		}
+		$width = $end - $start;
+		$slope = ($b - $a) / $width;
+		$slopeError = $curvature * $width / 2.0 + 2.0 * self::ROUNDING_ERROR / $width;
+		if ($slope + $slopeError <= 0.0
+				|| (($a > 0.0) == ($b > 0.0) && min(abs($a), abs($b)) > $curvature * $width * $width / 8.0 + self::ROUNDING_ERROR)) {
+			return NAN;
+		}
+		if ($a < 0.0 && $b >= 0.0 && $slope > $slopeError) {
+			return $this->refineCrossing($f, $start, $end, $a, $b);
+		}
+		if ($width <= self::TIME_TOLERANCE) {
+			return $a < 0.0 && $b > 0.0 ? $end : NAN;
+		}
+		$middle = $start + $width / 2.0;
+		$m = $f($middle);
+		if ($m == 0.0 && ($a != 0.0 || $b != 0.0)) {
+			$middle += min(self::TIME_TOLERANCE, $width / 4.0);
+			$m = $f($middle);
+		}
+		$left = $this->findCrossing($f, $curvature, $start, $middle, $a, $m);
+
+		return is_nan($left) ? $this->findCrossing($f, $curvature, $middle, $end, $m, $b) : $left;
+	}
+
+	private function refineCrossing(callable $f, float $start, float $end, float $a, float $b): float
+	{
+		$scale = 0.2 / ($end - $start);
+		$maxWidth = self::TIME_TOLERANCE;
+		while ($maxWidth < $end - $start) {
+			$maxWidth *= 2.0;
+		}
+		while ($end - $start > self::TIME_TOLERANCE) {
+			$width = $end - $start;
+			$middle = $start + $width / 2.0;
+			$interpolated = $a == $b ? $middle : $start - $a * $width / ($b - $a);
+			$towardsMiddle = $middle - $interpolated;
+			$step = min($scale * $width * $width, abs($towardsMiddle));
+			$truncated = $interpolated + ($towardsMiddle < 0 ? -$step : $step);
+			$radius = max(0.0, $maxWidth - $width / 2.0);
+			$trial = $middle + max(-$radius, min($radius, $truncated - $middle));
+			$value = $f($trial);
+			if ($value > 0.0) {
+				$end = $trial;
+				$b = $value;
+			} else {
+				$start = $trial;
+				$a = $value;
+			}
+			$maxWidth /= 2.0;
+		}
+
+		return $end;
 	}
 
 	private function solveNoonMidnight(float $julianDay, float $lonWest, $solarEvent): float
@@ -340,7 +583,59 @@ class SPACalculator extends AstronomicalCalculator
 		return $dayFraction * 1440.0;
 	}
 
-	private function solarCoords(float $julianDayUT): array
+	private static function exactSeries(float $jme, float $jce): array
+	{
+		$nut = self::nutation($jce);
+
+		return [rad2deg(self::sumSeries(self::EARTH_L, $jme)), rad2deg(self::sumSeries(self::EARTH_B, $jme)), self::sumSeries(self::EARTH_R, $jme), $nut[0], $nut[1]];
+	}
+
+	private function getInterpolatedSeries(float $jde): array
+	{
+		$start = floor($jde - 0.5) + 0.5;
+		$window = null;
+		foreach ($this->seriesWindows as $w) {
+			if ($w['start'] == $start) {
+				$window = $w;
+				break;
+			}
+		}
+		if (is_null($window)) {
+			$nodes = [];
+			for ($k = 0; $k < self::INTERPOLATION_NODES; $k++) {
+				$jce = ($start + $k / (self::INTERPOLATION_NODES - 1) - self::JULIAN_DAY_JAN_1_2000) / self::JULIAN_DAYS_PER_CENTURY;
+				$nodes[] = self::exactSeries($jce / 10.0, $jce);
+			}
+			$window = ['start' => $start, 'nodes' => $nodes];
+			array_unshift($this->seriesWindows, $window);
+			$this->seriesWindows = array_slice($this->seriesWindows, 0, self::INTERPOLATION_WINDOWS);
+		}
+
+		$x = ($jde - $start) * (self::INTERPOLATION_NODES - 1);
+		$weights = [];
+		for ($i = 0; $i < self::INTERPOLATION_NODES; $i++) {
+			$w = 1;
+			for ($j = 0; $j < self::INTERPOLATION_NODES; $j++) {
+				if ($j != $i) {
+					$w *= ($x - $j) / ($i - $j);
+				}
+			}
+			$weights[] = $w;
+		}
+
+		$result = [];
+		for ($c = 0; $c < 5; $c++) {
+			$sum = 0;
+			for ($i = 0; $i < self::INTERPOLATION_NODES; $i++) {
+				$sum += $weights[$i] * $window['nodes'][$i][$c];
+			}
+			$result[] = $sum;
+		}
+
+		return $result;
+	}
+
+	private function solarCoords(float $julianDayUT, bool $interpolate = false): array
 	{
 		$deltaTSeconds = $this->applyDeltaT ? (!is_null($this->deltaTOverride) ? $this->deltaTOverride : self::estimateDeltaT($julianDayUT)) : 0.0;
 		$jde = $julianDayUT + $deltaTSeconds / 86400.0;
@@ -348,14 +643,15 @@ class SPACalculator extends AstronomicalCalculator
 		$jc = ($julianDayUT - self::JULIAN_DAY_JAN_1_2000) / self::JULIAN_DAYS_PER_CENTURY;
 		$jme = $jce / 10.0;
 
-		$earthL = rad2deg(self::sumSeries(self::EARTH_L, $jme));
-		$earthB = rad2deg(self::sumSeries(self::EARTH_B, $jme));
-		$radius = self::sumSeries(self::EARTH_R, $jme);
+		$series = $interpolate ? $this->getInterpolatedSeries($jde) : self::exactSeries($jme, $jce);
+		$earthL = $series[0];
+		$earthB = $series[1];
+		$radius = $series[2];
 
 		$theta = fmod($earthL + 180.0, 360.0);
 		$beta = -$earthB;
 
-		$nut = self::nutation($jce);
+		$nut = [$series[3], $series[4]];
 		$epsilon = self::meanObliquity($jme) + $nut[1];
 		$aberration = -20.4898 / (3600.0 * $radius);
 		$lambda = $theta + $nut[0] + $aberration;
@@ -375,9 +671,9 @@ class SPACalculator extends AstronomicalCalculator
 		return [$alpha, $delta, $epsilon, $nu, $radius, $lambda];
 	}
 
-	private function topocentric(float $julianDayUT, float $latitude, float $longitude, float $elevationMeters): array
+	private function topocentric(float $julianDayUT, float $latitude, float $longitude, float $elevationMeters, bool $interpolate = false): array
 	{
-		$sc = $this->solarCoords($julianDayUT);
+		$sc = $this->solarCoords($julianDayUT, $interpolate);
 		$alpha = $sc[0];
 		$delta = $sc[1];
 		$nu = $sc[3];
@@ -412,9 +708,9 @@ class SPACalculator extends AstronomicalCalculator
 		return [$e0, $e, $azimuth];
 	}
 
-	private function topocentricTrueZenith(float $julianDayUT, float $latitude, float $longitude, float $elevationMeters): float
+	private function topocentricTrueZenith(float $julianDayUT, float $latitude, float $longitude, float $elevationMeters, bool $interpolate = false): float
 	{
-		return 90.0 - $this->topocentric($julianDayUT, $latitude, $longitude, $elevationMeters)[0];
+		return 90.0 - $this->topocentric($julianDayUT, $latitude, $longitude, $elevationMeters, $interpolate)[0];
 	}
 
 	private function refractionCorrection(float $trueElevation): float
@@ -443,6 +739,152 @@ class SPACalculator extends AstronomicalCalculator
 		$e = fmod(fmod($e + 180, 360) + 360, 360) - 180;
 		return $e * 4.0;
 	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| NUTATION SERIES
+	|--------------------------------------------------------------------------
+	*/
+
+	const NUTATION_COEFFS = [
+		[297.85036, 445267.111480, -0.0019142, 1.0 / 189474],
+		[357.52772, 35999.050340, -0.0001603, -1.0 / 300000],
+		[134.96298, 477198.867398, 0.0086972, 1.0 / 56250],
+		[93.27191, 483202.017538, -0.0036825, 1.0 / 327270],
+		[125.04452, -1934.136261, 0.0020708, 1.0 / 450000],
+	];
+
+	const TERMS_Y = [
+		[0, 0, 0, 0, 1],
+		[-2, 0, 0, 2, 2],
+		[0, 0, 0, 2, 2],
+		[0, 0, 0, 0, 2],
+		[0, 1, 0, 0, 0],
+		[0, 0, 1, 0, 0],
+		[-2, 1, 0, 2, 2],
+		[0, 0, 0, 2, 1],
+		[0, 0, 1, 2, 2],
+		[-2, -1, 0, 2, 2],
+		[-2, 0, 1, 0, 0],
+		[-2, 0, 0, 2, 1],
+		[0, 0, -1, 2, 2],
+		[2, 0, 0, 0, 0],
+		[0, 0, 1, 0, 1],
+		[2, 0, -1, 2, 2],
+		[0, 0, -1, 0, 1],
+		[0, 0, 1, 2, 1],
+		[-2, 0, 2, 0, 0],
+		[0, 0, -2, 2, 1],
+		[2, 0, 0, 2, 2],
+		[0, 0, 2, 2, 2],
+		[0, 0, 2, 0, 0],
+		[-2, 0, 1, 2, 2],
+		[0, 0, 0, 2, 0],
+		[-2, 0, 0, 2, 0],
+		[0, 0, -1, 2, 1],
+		[0, 2, 0, 0, 0],
+		[2, 0, -1, 0, 1],
+		[-2, 2, 0, 2, 2],
+		[0, 1, 0, 0, 1],
+		[-2, 0, 1, 0, 1],
+		[0, -1, 0, 0, 1],
+		[0, 0, 2, -2, 0],
+		[2, 0, -1, 2, 1],
+		[2, 0, 1, 2, 2],
+		[0, 1, 0, 2, 2],
+		[-2, 1, 1, 0, 0],
+		[0, -1, 0, 2, 2],
+		[2, 0, 0, 2, 1],
+		[2, 0, 1, 0, 0],
+		[-2, 0, 2, 2, 2],
+		[-2, 0, 1, 2, 1],
+		[2, 0, -2, 0, 1],
+		[2, 0, 0, 0, 1],
+		[0, -1, 1, 0, 0],
+		[-2, -1, 0, 2, 1],
+		[-2, 0, 0, 0, 1],
+		[0, 0, 2, 2, 1],
+		[-2, 0, 2, 0, 1],
+		[-2, 1, 0, 2, 1],
+		[0, 0, 1, -2, 0],
+		[-1, 0, 1, 0, 0],
+		[-2, 1, 0, 0, 0],
+		[1, 0, 0, 0, 0],
+		[0, 0, 1, 2, 0],
+		[0, 0, -2, 2, 2],
+		[-1, -1, 1, 0, 0],
+		[0, 1, 1, 0, 0],
+		[0, -1, 1, 2, 2],
+		[2, -1, -1, 2, 2],
+		[0, 0, 3, 2, 2],
+		[2, -1, 0, 2, 2],
+	];
+
+	const TERMS_PE = [
+		[-171996, -174.2, 92025, 8.9],
+		[-13187, -1.6, 5736, -3.1],
+		[-2274, -0.2, 977, -0.5],
+		[2062, 0.2, -895, 0.5],
+		[1426, -3.4, 54, -0.1],
+		[712, 0.1, -7, 0],
+		[-517, 1.2, 224, -0.6],
+		[-386, -0.4, 200, 0],
+		[-301, 0, 129, -0.1],
+		[217, -0.5, -95, 0.3],
+		[-158, 0, 0, 0],
+		[129, 0.1, -70, 0],
+		[123, 0, -53, 0],
+		[63, 0, 0, 0],
+		[63, 0.1, -33, 0],
+		[-59, 0, 26, 0],
+		[-58, -0.1, 32, 0],
+		[-51, 0, 27, 0],
+		[48, 0, 0, 0],
+		[46, 0, -24, 0],
+		[-38, 0, 16, 0],
+		[-31, 0, 13, 0],
+		[29, 0, 0, 0],
+		[29, 0, -12, 0],
+		[26, 0, 0, 0],
+		[-22, 0, 0, 0],
+		[21, 0, -10, 0],
+		[17, -0.1, 0, 0],
+		[16, 0, -8, 0],
+		[-16, 0.1, 7, 0],
+		[-15, 0, 9, 0],
+		[-13, 0, 7, 0],
+		[-12, 0, 6, 0],
+		[11, 0, 0, 0],
+		[-10, 0, 5, 0],
+		[-8, 0, 3, 0],
+		[7, 0, -3, 0],
+		[-7, 0, 0, 0],
+		[-7, 0, 3, 0],
+		[-7, 0, 3, 0],
+		[6, 0, 0, 0],
+		[6, 0, -3, 0],
+		[6, 0, -3, 0],
+		[-6, 0, 3, 0],
+		[-6, 0, 3, 0],
+		[5, 0, 0, 0],
+		[-5, 0, 3, 0],
+		[-5, 0, 3, 0],
+		[-5, 0, 3, 0],
+		[4, 0, 0, 0],
+		[4, 0, 0, 0],
+		[4, 0, 0, 0],
+		[-4, 0, 0, 0],
+		[-4, 0, 0, 0],
+		[-4, 0, 0, 0],
+		[3, 0, 0, 0],
+		[-3, 0, 0, 0],
+		[-3, 0, 0, 0],
+		[-3, 0, 0, 0],
+		[-3, 0, 0, 0],
+		[-3, 0, 0, 0],
+		[-3, 0, 0, 0],
+		[-3, 0, 0, 0],
+	];
 
 	/*
 	|--------------------------------------------------------------------------

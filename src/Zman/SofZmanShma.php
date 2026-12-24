@@ -107,7 +107,7 @@ trait SofZmanShma
 
 	public function getSofZmanShma3HoursBeforeChatzos(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getChatzosHayom(), -3 * Zman::HOUR_MILLIS);
+		return $this->nullIfBeforeSunrise($this->getTimeOffset($this->getChatzosHayom(), -3 * Zman::HOUR_MILLIS));
 	}
 
 	public function getSofZmanShmaAlos16Point1ToSunset(): Carbon|null

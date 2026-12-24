@@ -90,6 +90,8 @@ $zman->getSunset()->toIso8601String();
 
 Pass an elevation (in meters) to `Zman::create()` to factor it into the calculation. To ignore a set elevation temporarily, call `$zman->setUseElevation(false)`, and `$zman->setUseElevation(true)` to use it again.
 
+If the horizon where the sun rises or sets is itself above sea level (for example, a city in the hills or a valley ringed by mountains), set its height on the `GeoLocation` so sunrise and sunset use your height above that horizon rather than above sea level. See [Horizon elevation](docs/USAGE.md#horizon-elevation).
+
 ### Calculators
 
 The default calculation engine is the `NoaaCalculator`. Three others are available: `MeeusCalculator`, `SPACalculator`, and `SunTimesCalculator`. Select one by passing it to `Zman::create()` or `setAstronomicalCalculator()`:
@@ -101,6 +103,16 @@ $zman = Zman::create(2019, 2, 22, 40.0721087, -74.2400243, 39.57, 'America/New_Y
 // or on an existing object:
 $zman->setAstronomicalCalculator(MeeusCalculator::create());
 ```
+
+Calculators cache their sunrise, sunset, noon and midnight results, so asking a `Zman` for many zmanim on the same day doesn't repeat the same astronomy. To turn this off, give the `Zman` a calculator with the cache off:
+
+```php
+use PhpZmanim\Calculator\NoaaCalculator;
+
+$zman->setAstronomicalCalculator(NoaaCalculator::create()->setUseResultCache(false));
+```
+
+`getAstronomicalCalculator()` returns a copy, so changing the calculator it returns doesn't affect the `Zman`.
 
 There are far more zmanim than shown here (over 150), plus configuration options and custom calculations. See **[docs/USAGE.md](docs/USAGE.md)** for the full list.
 
@@ -142,4 +154,6 @@ See **[docs/USAGE.md](docs/USAGE.md)** for the full formatting reference (parsha
 
 - **[docs/USAGE.md](docs/USAGE.md)** — full zmanim reference, configuration, calculators, custom zmanim, and the Jewish calendar & formatting API.
 - **[docs/UPGRADING.md](docs/UPGRADING.md)** — migrating existing code from v3 to v4.
+- **[CHANGELOG.md](CHANGELOG.md)** — what changed in each release.
+- **[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)** — licenses of the third-party code this library includes.
 - **[KosherJava documentation](https://kosherjava.com)** — the canonical reference for what each zman and method means.

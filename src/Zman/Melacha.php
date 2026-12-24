@@ -25,6 +25,7 @@ namespace PhpZmanim\Zman;
 use Carbon\Carbon;
 use PhpZmanim\JewishDate;
 use PhpZmanim\Zman;
+use RuntimeException;
 
 /**
  * @property Carbon $date;
@@ -42,20 +43,33 @@ trait Melacha
 
 	public function getCandleLighting(): Carbon|null
 	{
-		return $this->getTimeOffset($this->getSeaLevelSunset(), -$this->candleLightingOffset * Zman::MINUTE_MILLIS);
+		$candleLighting = $this->getTimeOffset($this->getSeaLevelSunset(), -$this->candleLightingOffset * Zman::MINUTE_MILLIS);
+
+		return $this->getPlagHaminchaGRAIfBeforePlagHaminchaGRA($candleLighting);
 	}
 
-	// Note that jewishCalendar may change and this will need to change too
-	public function isAssurBemelacha(Carbon $currentTime, Carbon $tzais, bool $inIsrael): bool
+	public function isAssurBemelacha(Carbon $currentTime, ?Carbon $tzais, bool $inIsrael): bool
 	{
 		$jewishDate = new JewishDate();
 		$jewishDate->setGregorianDate($this->date->year, $this->date->month, $this->date->day);
 		$jewishDate->setInIsrael($inIsrael);
 
-		if ($jewishDate->hasCandleLighting() && $currentTime->gte($this->getElevationAdjustedSunset())) {
+		$needsSunset = $jewishDate->hasCandleLighting();
+		$needsTzais = $jewishDate->isAssurBemelacha();
+		$sunset = $needsSunset ? $this->getElevationAdjustedSunset() : null;
+
+		$noSunset = $needsSunset && is_null($sunset);
+		$noTzais = $needsTzais && is_null($tzais);
+		if ($noSunset || ($noTzais && (is_null($sunset) || $currentTime->lt($sunset)))) {
+			$missing = $noSunset && $noTzais ? 'Sunset and tzais' : ($noSunset ? 'Sunset' : 'Tzais');
+			throw new RuntimeException($missing . " can't be determined for " . $this->date->toDateString()
+				. " at this location; whether melacha is prohibited can't be determined");
+		}
+
+		if ($needsSunset && $currentTime->gte($sunset)) {
 			return true;
 		}
 
-		return $jewishDate->isAssurBemelacha() && $currentTime->lte($tzais);
+		return $needsTzais && $currentTime->lte($tzais);
 	}
 }

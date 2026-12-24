@@ -32,7 +32,7 @@ use PhpZmanim\Torah\YomTov;
  * over the full cycle of Jewish year 5784 (a LEAP year, with a short Kislev and a nidche Fast of
  * Esther) for both in- and out-of-Israel.
  *
- * NOTE on getYomTov(): the PHP YomTov enum values are contiguous (0-37) while KosherJava's int
+ * NOTE on getYomTov(): the PHP YomTov enum values are contiguous (0-38) while KosherJava's int
  * constants have gaps, so the numeric indexes are NOT comparable across the two ports. The case
  * NAMES are identical, so getYomTov() is asserted by ->name. Plain Rosh Chodesh is deliberately
  * NONE here (Java's getYomTovIndex() returns -1 for it; it is surfaced only via isRoshChodesh()).
@@ -99,6 +99,11 @@ class HolidaysTest extends TestCase
 			'13 Adar II (Shabbos=none)' => [5784, 13, 13, false, false, 'NONE'],
 			'Purim'                   => [5784, 13, 14, false, false, 'PURIM'],
 			'Shushan Purim'           => [5784, 13, 15, false, false, 'SHUSHAN_PURIM'],
+			'16 Adar I (Sunday=none)' => [5784, 12, 16, false, false, 'NONE'],
+			'16 Adar II (Tuesday=none)' => [5784, 13, 16, false, false, 'NONE'],
+			'Purim Meshulash (Adar)'  => [5785, 12, 16, false, false, 'PURIM_MESHULASH'],
+			'Purim Meshulash (Israel)' => [5785, 12, 16, true, false, 'PURIM_MESHULASH'],
+			'Purim Meshulash (Adar II)' => [5768, 13, 16, false, false, 'PURIM_MESHULASH'],
 			// Nissan - Pesach
 			'Erev Pesach'             => [5784, 1,  14, false, false, 'EREV_PESACH'],
 			'Pesach 1'                => [5784, 1,  15, false, false, 'PESACH'],
@@ -128,6 +133,46 @@ class HolidaysTest extends TestCase
 			'Yom HaZikaron'           => [5784, 2,  5,  false, true,  'YOM_HAZIKARON'],
 			'Yom HaAtzmaut'           => [5784, 2,  6,  false, true,  'YOM_HAATZMAUT'],
 			'Yom Yerushalayim'        => [5784, 2,  28, false, true,  'YOM_YERUSHALAYIM'],
+		];
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| Purim Meshulash - Sunday 16 Adar (or Adar II), when Shushan Purim is on Shabbos
+	|--------------------------------------------------------------------------
+	*/
+
+	#[Test]
+	#[DataProvider('purimMeshulashProvider')]
+	public function purimMeshulash(int $gy, int $gmo, int $gd): void
+	{
+		foreach ([false, true] as $isMukafChoma) {
+			$date = JewishDate::createFromDate($gy, $gmo, $gd)->setIsMukafChoma($isMukafChoma);
+
+			$this->assertSame(16, $date->getJewishDayOfMonth());
+			$this->assertTrue($date->isPurimMeshulash());
+			$this->assertTrue($date->isYomTov());
+			$this->assertFalse($date->isPurim());
+			$this->assertSame('Purim Meshulash', $date->format()->english()->yomTov());
+			$this->assertSame(!$isMukafChoma, $date->isTachanunRecitedShacharis());
+			$this->assertSame(!$isMukafChoma, $date->isTachanunRecitedMincha());
+
+			$shushanPurim = $date->copy()->subDays(1);
+			$this->assertSame(YomTov::SHUSHAN_PURIM, $shushanPurim->getYomTov());
+			$this->assertSame($isMukafChoma, $shushanPurim->isPurim());
+			$this->assertFalse($shushanPurim->isPurimMeshulash());
+
+			$this->assertTrue($date->copy()->addDays(1)->isTachanunRecitedShacharis());
+		}
+	}
+
+	public static function purimMeshulashProvider(): array
+	{
+		return [
+			'5781' => [2021, 2, 28],
+			'5785' => [2025, 3, 16],
+			'5805' => [2045, 3, 5],
+			'5768 (leap year)' => [2008, 3, 23],
 		];
 	}
 
